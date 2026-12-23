@@ -1,0 +1,236 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="HardwareMonitor.App.App"
+             RequestedThemeVariant="Dark">
+
+    <Application.Resources>
+        <SolidColorBrush x:Key="AppBackgroundBrush" Color="#0B0F14" />
+        <SolidColorBrush x:Key="SidebarBackgroundBrush" Color="#10151D" />
+        <SolidColorBrush x:Key="CardBackgroundBrush" Color="#141A24" />
+        <SolidColorBrush x:Key="SubCardBackgroundBrush" Color="#18202C" />
+        <SolidColorBrush x:Key="CardBorderBrush" Color="#222B3A" />
+        <SolidColorBrush x:Key="SubCardBorderBrush" Color="#2A3548" />
+        <SolidColorBrush x:Key="AccentBrush" Color="#22D3EE" />
+        <SolidColorBrush x:Key="AccentSoftBrush" Color="#11313D" />
+        <SolidColorBrush x:Key="AccentHoverBrush" Color="#155E75" />
+        <SolidColorBrush x:Key="AccentPressedBrush" Color="#0E7490" />
+        <SolidColorBrush x:Key="TrackBackgroundBrush" Color="#243044" />
+        <SolidColorBrush x:Key="ControlFillBrush" Color="#18202C" />
+        <SolidColorBrush x:Key="ControlBorderBrush" Color="#2A3548" />
+        <SolidColorBrush x:Key="ControlHoverBrush" Color="#1F2A3A" />
+        <SolidColorBrush x:Key="ControlHoverBorderBrush" Color="#3B4B63" />
+        <SolidColorBrush x:Key="TextPrimaryBrush" Color="#E6EDF3" />
+        <SolidColorBrush x:Key="TextMutedBrush" Color="#8B98A9" />
+    </Application.Resources>
+
+    <Application.Styles>
+        <Fluent2Theme />
+
+        <Style Selector="Window">
+            <Setter Property="FontFamily" Value="Inter, Segoe UI, sans-serif" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+
+        <Style Selector="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+
+        <Style Selector="TextBlock.muted">
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+        </Style>
+
+        <Style Selector="TextBlock.mono">
+            <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, monospace" />
+        </Style>
+
+        <Style Selector="TextBlock.sectionHeader">
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+            <Setter Property="FontSize" Value="10" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="LetterSpacing" Value="0.8" />
+        </Style>
+
+        <Style Selector="TextBlock.columnHeader">
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+
+        <Style Selector="Border.card">
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="14" />
+        </Style>
+
+        <Style Selector="Border.subcard">
+            <Setter Property="Background" Value="{DynamicResource SubCardBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SubCardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="7" />
+            <Setter Property="Padding" Value="10" />
+        </Style>
+
+        <Style Selector="Border.cpuzHeader">
+            <Setter Property="Background" Value="#18202C" />
+            <Setter Property="BorderBrush" Value="#2A3548" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="CornerRadius" Value="9,9,0,0" />
+            <Setter Property="Padding" Value="12,8" />
+        </Style>
+
+        <!-- Primary action button -->
+        <Style Selector="Button.primary">
+            <Setter Property="Background" Value="#134E5E" />
+            <Setter Property="BorderBrush" Value="#22D3EE" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="#ECFEFF" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}" />
+            <Setter Property="BorderBrush" Value="#67E8F9" />
+            <Setter Property="Foreground" Value="#F0FDFF" />
+        </Style>
+        <Style Selector="Button.primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource AccentPressedBrush}" />
+            <Setter Property="BorderBrush" Value="#A5F3FC" />
+            <Setter Property="Foreground" Value="#FFFFFF" />
+        </Style>
+
+        <!-- Segmented option buttons (Settings): selected option gets an accent outline -->
+        <Style Selector="Button.option">
+            <Setter Property="Background" Value="{DynamicResource ControlFillBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="#C9D4E0" />
+            <Setter Property="Padding" Value="14,6" />
+            <Setter Property="MinWidth" Value="54" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.option:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ControlHoverBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlHoverBorderBrush}" />
+            <Setter Property="Foreground" Value="#E6EDF3" />
+        </Style>
+        <Style Selector="Button.option:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#152836" />
+            <Setter Property="BorderBrush" Value="#22D3EE" />
+            <Setter Property="Foreground" Value="#E6EDF3" />
+        </Style>
+        <Style Selector="Button.option.active">
+            <Setter Property="Background" Value="#123B4A" />
+            <Setter Property="BorderBrush" Value="#22D3EE" />
+            <Setter Property="Foreground" Value="#ECFEFF" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="Button.option.active:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#16506A" />
+            <Setter Property="BorderBrush" Value="#67E8F9" />
+            <Setter Property="Foreground" Value="#FFFFFF" />
+        </Style>
+        <Style Selector="Button.option.active:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#0F3345" />
+            <Setter Property="BorderBrush" Value="#A5F3FC" />
+            <Setter Property="Foreground" Value="#FFFFFF" />
+        </Style>
+
+        <!-- Compact segmented-style button used in header/filters -->
+        <Style Selector="Button.chip">
+            <Setter Property="Background" Value="{DynamicResource ControlFillBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="#C9D4E0" />
+            <Setter Property="Padding" Value="10,5" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="FontSize" Value="11" />
+        </Style>
+        <Style Selector="Button.chip:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ControlHoverBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlHoverBorderBrush}" />
+            <Setter Property="Foreground" Value="#E6EDF3" />
+        </Style>
+
+        <Style Selector="Border.metricTile">
+            <Setter Property="Background" Value="{DynamicResource SubCardBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SubCardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="7" />
+            <Setter Property="Padding" Value="10,8" />
+        </Style>
+
+        <Style Selector="Border.pill">
+            <Setter Property="Background" Value="{DynamicResource SubCardBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SubCardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Padding" Value="9,3" />
+        </Style>
+
+        <Style Selector="Border.quickTile">
+            <Setter Property="Background" Value="#161F2B" />
+            <Setter Property="BorderBrush" Value="#273349" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="11,9" />
+        </Style>
+        <Style Selector="Border.quickTile:pointerover">
+            <Setter Property="BorderBrush" Value="#36506B" />
+            <Setter Property="Background" Value="#192432" />
+        </Style>
+
+        <Style Selector="ListBox">
+            <Setter Property="Padding" Value="0" />
+        </Style>
+
+        <Style Selector="ListBoxItem">
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="CornerRadius" Value="5" />
+        </Style>
+
+        <Style Selector="ListBox.navRail ListBoxItem">
+            <Setter Property="Padding" Value="9,5" />
+            <Setter Property="Margin" Value="0,0" />
+            <Setter Property="CornerRadius" Value="6" />
+        </Style>
+
+        <Style Selector="ListBox.sensorList ListBoxItem">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        </Style>
+
+        <Style Selector="TextBlock.navTitle">
+            <Setter Property="Foreground" Value="#D3DCE6" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+
+        <Style Selector="TextBlock.navSubtitle">
+            <Setter Property="Foreground" Value="#7F8EA3" />
+        </Style>
+
+        <Style Selector="ListBox.navRail ListBoxItem:pointerover TextBlock.navTitle">
+            <Setter Property="Foreground" Value="#F1F5F9" />
+        </Style>
+
+        <Style Selector="ListBox.navRail ListBoxItem:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#131B26" />
+        </Style>
+
+        <Style Selector="ListBox.navRail ListBoxItem:selected /template/ ContentPresenter">
+            <Setter Property="Background" Value="#152836" />
+        </Style>
+
+        <Style Selector="ListBox.navRail ListBoxItem:selected TextBlock.navTitle">
+            <Setter Property="Foreground" Value="#FFFFFF" />
+        </Style>
+
+        <Style Selector="ListBox.navRail ListBoxItem:selected TextBlock.navSubtitle">
+            <Setter Property="Foreground" Value="#9FB3C8" />
+        </Style>
+    </Application.Styles>
+</Application>

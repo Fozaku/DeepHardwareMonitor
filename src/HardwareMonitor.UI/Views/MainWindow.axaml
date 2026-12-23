@@ -1,0 +1,1451 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:HardwareMonitor.UI.ViewModels"
+        xmlns:controls="using:HardwareMonitor.UI.Controls"
+        mc:Ignorable="d" d:DesignWidth="1360" d:DesignHeight="840"
+        x:Class="HardwareMonitor.UI.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="Deep Hardware Monitor"
+        Icon="avares://HardwareMonitor.UI/Assets/dhm-logo.ico"
+        Width="1240" Height="760" MinWidth="1040" MinHeight="640"
+        WindowStartupLocation="CenterScreen"
+        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+        Background="{DynamicResource AppBackgroundBrush}">
+
+    <Grid RowDefinitions="Auto,*">
+
+        <!-- Persistent Top Command & System Strip -->
+        <Border Grid.Row="0" IsVisible="{Binding IsFullMode}" Background="{DynamicResource SidebarBackgroundBrush}"
+                BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,0,1"
+                Padding="18,10">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                <StackPanel Spacing="2" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Border CornerRadius="7" ClipToBounds="True" Width="34" Height="34" VerticalAlignment="Center">
+                            <Image Source="avares://HardwareMonitor.UI/Assets/dhm-logo.png" Stretch="UniformToFill" />
+                        </Border>
+                        <TextBlock Text="Deep Hardware Monitor" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding SystemBannerText}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="8">
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,6,0">
+                        <TextBlock Classes="muted" HorizontalAlignment="Right" FontSize="10" Text="LAST POLL" />
+                        <TextBlock Classes="mono" HorizontalAlignment="Right" FontWeight="SemiBold" FontSize="12" Text="{Binding LastUpdatedText}" />
+                    </StackPanel>
+                    <Button Content="{Binding TemperatureUnitButtonText}" Command="{Binding ToggleTemperatureUnitCommand}"
+                            ToolTip.Tip="Toggle °C / °F display unit" MinWidth="86" />
+                    <Button Content="{Binding PauseButtonText}" Command="{Binding TogglePauseCommand}" />
+                    <Button Content="Mini HUD" Command="{Binding ToggleCompactModeCommand}"
+                            ToolTip.Tip="Compact always-on-top monitor showing only the essentials" />
+                    <Button Classes="primary" Content="Refresh now" Command="{Binding RefreshCommand}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Main Shell: Left Navigation Rail + Workspace -->
+        <Grid Grid.Row="1" IsVisible="{Binding IsFullMode}" ColumnDefinitions="222,*">
+
+            <!-- Left Navigation Sidebar -->
+            <Border Grid.Column="0" Background="{DynamicResource SidebarBackgroundBrush}"
+                    BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,1,0"
+                    Padding="10,12">
+                <Grid RowDefinitions="*,Auto" RowSpacing="10">
+                    <ListBox Grid.Row="0" Classes="navRail"
+                             ItemsSource="{Binding NavSections}"
+                             SelectedIndex="{Binding SelectedNavIndex, Mode=TwoWay}"
+                             Background="Transparent" BorderThickness="0"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:NavSectionItem">
+                                <StackPanel Spacing="1">
+                                    <TextBlock Text="{Binding Title}" Classes="navTitle" FontSize="12.5" />
+                                    <TextBlock Text="{Binding Subtitle}" Classes="navSubtitle" FontSize="9.5" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <Border Grid.Row="1" Classes="subcard" Padding="10">
+                        <StackPanel Spacing="7">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="7">
+                                <Ellipse Width="8" Height="8" Fill="{Binding StatusBrush}" VerticalAlignment="Top" Margin="0,4,0,0" />
+                                <StackPanel Grid.Column="1" Spacing="0">
+                                    <TextBlock Text="{Binding StatusText}" FontSize="11" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding StatusDetailText}" Classes="muted" FontSize="10" TextWrapping="Wrap"
+                                               IsVisible="{Binding StatusDetailText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                </StackPanel>
+                            </Grid>
+                            <Border Height="1" Background="#243044" />
+                            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="4">
+                                <StackPanel Spacing="0">
+                                    <TextBlock Classes="mono" Text="{Binding LiveSensorCountText}" FontSize="13" FontWeight="SemiBold" Foreground="#22D3EE" />
+                                    <TextBlock Text="Live" Classes="muted" FontSize="9" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Spacing="0">
+                                    <TextBlock Classes="mono" Text="{Binding UnavailableSensorCountText}" FontSize="13" FontWeight="SemiBold" />
+                                    <TextBlock Text="Unavailable" Classes="muted" FontSize="9" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" Spacing="0">
+                                    <TextBlock Classes="mono" Text="{Binding CheckSensorCountText}" FontSize="13" FontWeight="SemiBold" Foreground="{Binding CheckSensorCountBrush}" />
+                                    <TextBlock Text="Check" Classes="muted" FontSize="9" />
+                                </StackPanel>
+                            </Grid>
+                            <TextBlock Text="{Binding SidebarFooterText}" Classes="muted" FontSize="9" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- Content Workspace -->
+            <Grid Grid.Column="1" Margin="18,14,18,14">
+
+                <!-- 0: OVERVIEW -->
+                <ScrollViewer IsVisible="{Binding IsOverviewPage}" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Spacing="12" Margin="0,0,16,14">
+                        <!-- At a Glance: afterburner-style quick live readout -->
+                        <Border Classes="card">
+                            <StackPanel Spacing="10">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                    <StackPanel Spacing="1">
+                                        <TextBlock Classes="sectionHeader" Text="AT A GLANCE · LIVE" />
+                                        <TextBlock Text="Key readings at a glance" FontSize="15" FontWeight="SemiBold" />
+                                        <TextBlock Classes="muted" FontSize="11" Text="The few things that matter most: temperature, load, clock, power and memory. Missing values stay muted; hover any tile for source and status." />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                        <Button Content="Mini HUD" Command="{Binding ToggleCompactModeCommand}"
+                                                ToolTip.Tip="Compact always-on-top monitor showing only the essentials" />
+                                        <Button Content="Explore all sensors →" Command="{Binding SelectNavCommand}" CommandParameter="6" />
+                                    </StackPanel>
+                                </Grid>
+                                <ItemsControl ItemsSource="{Binding QuickMetrics}" Margin="0,0,-8,-8">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid Columns="5" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:QuickMetricViewModel">
+                                            <Border Classes="quickTile" Margin="0,0,8,8" ToolTip.Tip="{Binding TooltipText}">
+                                                <StackPanel Spacing="4">
+                                                    <TextBlock Text="{Binding Label}" Classes="muted" FontSize="9.5" FontWeight="SemiBold" LetterSpacing="0.5" />
+                                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                                        <TextBlock Classes="mono" Text="{Binding ValueText}" Foreground="{Binding ValueBrush}" FontSize="24" FontWeight="SemiBold" />
+                                                        <TextBlock Text="{Binding UnitText}" Classes="muted" FontSize="11" VerticalAlignment="Bottom" Margin="0,0,0,4"
+                                                                   IsVisible="{Binding HasUnit}" />
+                                                    </StackPanel>
+                                                    <Grid Height="5">
+                                                        <controls:MeterBar Value="{Binding Percent}" BarBrush="{Binding BarBrush}" IsVisible="{Binding HasBar}" />
+                                                    </Grid>
+                                                    <TextBlock Text="{Binding SubText}" Classes="muted" FontSize="10" TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Hero Component Cards (3x2) -->
+                        <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="10">
+                            <!-- CPU Hero -->
+                            <Border Grid.Row="0" Grid.Column="0" Classes="card">
+                                <StackPanel Spacing="6">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Classes="sectionHeader" Text="PROCESSOR" />
+                                        <TextBlock Grid.Column="1" Classes="mono" Text="{Binding HeroCpuTempText}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
+                                    </Grid>
+                                    <TextBlock Text="{Binding HeroCpuTitle}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding HeroCpuSub}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" />
+                                    <controls:MeterBar Value="{Binding HeroCpuLoadPercent}" />
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Classes="mono" Text="{Binding HeroCpuClockText}" FontSize="11" Classes.muted="True" />
+                                        <TextBlock Grid.Column="1" Classes="mono" Text="{Binding HeroCpuLoadText, StringFormat='Load {0}'}" FontSize="11" FontWeight="SemiBold" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- GPU Hero -->
+                            <Border Grid.Row="0" Grid.Column="1" Classes="card">
+                                <StackPanel Spacing="6">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Classes="sectionHeader" Text="GRAPHICS" />
+                                        <TextBlock Grid.Column="1" Classes="mono" Text="{Binding HeroGpuTempText}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
+                                    </Grid>
+                                    <TextBlock Text="{Binding HeroGpuTitle}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding HeroGpuSub}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" />
+                                    <controls:MeterBar Value="{Binding HeroGpuLoadPercent}" />
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Classes="mono" Text="{Binding HeroGpuVramText}" Classes.muted="True" FontSize="11" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Grid.Column="1" Classes="mono" Text="{Binding HeroGpuLoadText, StringFormat='Load {0}'}" FontSize="11" FontWeight="SemiBold" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- RAM Hero -->
+                            <Border Grid.Row="0" Grid.Column="2" Classes="card">
+                                <StackPanel Spacing="6">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Classes="sectionHeader" Text="MEMORY" />
+                                        <TextBlock Grid.Column="1" Classes="mono" Text="{Binding HeroRamLoadText}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
+                                    </Grid>
+                                    <TextBlock Text="{Binding HeroRamTitle}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding HeroRamSub}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" />
+                                    <controls:MeterBar Value="{Binding HeroRamLoadPercent}" />
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Classes="mono" Text="{Binding HeroRamUsedText}" Classes.muted="True" FontSize="11" />
+                                        <TextBlock Grid.Column="1" Classes="mono" Text="{Binding HeroRamCommitText}" Classes.muted="True" FontSize="10" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Mainboard Hero -->
+                            <Border Grid.Row="1" Grid.Column="0" Classes="card">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Classes="sectionHeader" Text="MAINBOARD &amp; BIOS" />
+                                    <TextBlock Text="{Binding HeroBoardTitle}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding HeroBoardSub}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Storage Hero -->
+                            <Border Grid.Row="1" Grid.Column="1" Classes="card">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Classes="sectionHeader" Text="STORAGE" />
+                                    <TextBlock Text="{Binding HeroStorageTitle}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding HeroStorageSub}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Battery / Diagnostics Hero -->
+                            <Border Grid.Row="1" Grid.Column="2" Classes="card">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Classes="sectionHeader" Text="POWER &amp; DIAGNOSTICS" />
+                                    <TextBlock Text="{Binding HeroBatteryTitle}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding DiagnosticsSummary}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <!-- Active Providers -->
+                        <Border Classes="card">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="Active telemetry providers" FontSize="15" FontWeight="SemiBold" />
+                                <ItemsControl ItemsSource="{Binding Providers}" Margin="0,0,-8,-8">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid Columns="2" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:ProviderStatusViewModel">
+                                            <Border Classes="subcard" Margin="0,0,8,8">
+                                                <StackPanel Spacing="3">
+                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                                            <TextBlock Text="{Binding ProviderName}" FontWeight="SemiBold" FontSize="12" TextTrimming="CharacterEllipsis" />
+                                                            <TextBlock Text="{Binding VersionText}" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+                                                        </StackPanel>
+                                                        <TextBlock Grid.Column="1" Text="{Binding StateText}" Foreground="{Binding StateBrush}" FontWeight="Bold" FontSize="10" VerticalAlignment="Center" />
+                                                    </Grid>
+                                                    <TextBlock Text="{Binding Message}" Classes="muted" FontSize="11" TextWrapping="Wrap" />
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- 1: CPU (SPEC-SHEET STYLE + PER-CORE TEMPS & CLOCKS) -->
+                <ScrollViewer IsVisible="{Binding IsCpuPage}" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Spacing="12" Margin="0,0,16,14">
+                        <!-- CPU Header Banner + Summary Telemetry Strip -->
+                        <Border Classes="card">
+                            <StackPanel Spacing="10">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Classes="sectionHeader" Text="PROCESSOR &amp; PER-CORE TELEMETRY" />
+                                        <TextBlock Text="{Binding CpuBrandTitle}" FontSize="18" FontWeight="SemiBold" />
+                                    </StackPanel>
+                                    <Border Grid.Column="1" Background="#11313D" BorderBrush="#22D3EE" BorderThickness="1" CornerRadius="6" Padding="10,4" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding CpuArchitectureBadge}" Foreground="#22D3EE" FontWeight="SemiBold" FontSize="11" />
+                                    </Border>
+                                </Grid>
+
+                                <Grid ColumnDefinitions="*,*,*,*,*,*,*" ColumnSpacing="8">
+                                    <Border Classes="subcard" Padding="9,7">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Classes="muted" FontSize="9.5" Text="PACKAGE TEMP" />
+                                            <TextBlock Classes="mono" Text="{Binding CpuPackageTempText}" FontSize="12.5" FontWeight="SemiBold" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Grid.Column="1" Classes="subcard" Padding="9,7">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Classes="muted" FontSize="9.5" Text="CORE MAX TEMP" />
+                                            <TextBlock Classes="mono" Text="{Binding CpuCoreMaxTempText}" FontSize="12.5" FontWeight="SemiBold" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Grid.Column="2" Classes="subcard" Padding="9,7">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Classes="muted" FontSize="9.5" Text="CORE AVG TEMP" />
+                                            <TextBlock Classes="mono" Text="{Binding CpuCoreAvgTempText}" FontSize="12.5" FontWeight="SemiBold" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Grid.Column="3" Classes="subcard" Padding="9,7"
+                                            ToolTip.Tip="System thermal zone — a live firmware-level system temperature, not per-core CPU die temperature.">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Classes="muted" FontSize="9.5" Text="SYSTEM ZONE TEMP" />
+                                            <TextBlock Classes="mono" Text="{Binding CpuThermalZoneText}" FontSize="12.5" FontWeight="SemiBold" Foreground="#22D3EE" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Grid.Column="4" Classes="subcard" Padding="9,7">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Classes="muted" FontSize="9.5" Text="AVG CLOCK" />
+                                            <TextBlock Classes="mono" Text="{Binding CpuAverageClockText}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Grid.Column="5" Classes="subcard" Padding="9,7">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Classes="muted" FontSize="9.5" Text="TOTAL LOAD" />
+                                            <TextBlock Classes="mono" Text="{Binding CpuTotalLoadText}" FontSize="12.5" FontWeight="SemiBold" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Grid.Column="6" Classes="subcard" Padding="9,7">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Classes="muted" FontSize="9.5" Text="PACKAGE POWER" />
+                                            <TextBlock Classes="mono" Text="{Binding CpuPackagePowerText}" FontSize="12.5" FontWeight="SemiBold" />
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Honest Explanation & Administrator Access Banner -->
+                        <Border IsVisible="{Binding ShowCpuAccessBanner}" Background="#241D11" BorderBrush="#92400E" BorderThickness="1" CornerRadius="8" Padding="14">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="Why are detailed CPU temperatures and package power unavailable?" FontWeight="SemiBold" Foreground="#FCD34D" FontSize="13" />
+                                    <TextBlock Text="{Binding CpuAccessBannerText}"
+                                               FontSize="11" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
+                                    <Button Classes="primary" Content="Restart as administrator" Command="{Binding RestartElevatedCommand}"
+                                            IsVisible="{Binding ShowElevationAction}" HorizontalAlignment="Stretch" />
+                                    <Button Content="Re-check" Command="{Binding ReinitializeProvidersCommand}" HorizontalAlignment="Stretch" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <!-- Per-Core Live Telemetry Table -->
+                        <Border Classes="card" Padding="0">
+                            <StackPanel>
+                                <Border Classes="cpuzHeader">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Text="PER-CORE LIVE MONITOR (TEMPS · CLOCKS · LOAD)" FontSize="11" FontWeight="Bold" LetterSpacing="0.6" />
+                                        <TextBlock Grid.Column="1" Text="Hover any core for provenance &amp; TjMax notes" Classes="muted" FontSize="10" />
+                                    </Grid>
+                                </Border>
+                                <StackPanel Margin="12,8,12,12" Spacing="6">
+                                    <Grid ColumnDefinitions="86,62,62,100,92,56,56,108,*" ColumnSpacing="8" Margin="6,0,6,2">
+                                        <TextBlock Classes="columnHeader" Text="Core" />
+                                        <TextBlock Grid.Column="1" Classes="columnHeader" Text="Type" />
+                                        <TextBlock Grid.Column="2" Classes="columnHeader" Text="Threads" />
+                                        <TextBlock Grid.Column="3" Classes="columnHeader" Text="Temp" />
+                                        <TextBlock Grid.Column="4" Classes="columnHeader" Text="TjMax Margin" />
+                                        <TextBlock Grid.Column="5" Classes="columnHeader" Text="Min" HorizontalAlignment="Right" />
+                                        <TextBlock Grid.Column="6" Classes="columnHeader" Text="Max" HorizontalAlignment="Right" />
+                                        <TextBlock Grid.Column="7" Classes="columnHeader" Text="Live Clock" HorizontalAlignment="Right" />
+                                        <TextBlock Grid.Column="8" Classes="columnHeader" Text="Utilization" />
+                                    </Grid>
+
+                                    <ItemsControl ItemsSource="{Binding CpuCores}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:CpuCoreRowViewModel">
+                                                <Border Background="#18202C" BorderBrush="#243042" BorderThickness="1" CornerRadius="6" Padding="8,7" Margin="0,2"
+                                                        ToolTip.Tip="{Binding TooltipText}">
+                                                    <Grid ColumnDefinitions="86,62,62,100,92,56,56,108,*" ColumnSpacing="8">
+                                                        <TextBlock Text="{Binding CoreLabel}" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center" />
+                                                        <Border Grid.Column="1" Background="{Binding CoreClassBg}" CornerRadius="4" Padding="6,2" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding CoreClass}" Foreground="{Binding CoreClassBrush}" FontSize="10" FontWeight="Bold" />
+                                                        </Border>
+                                                        <TextBlock Grid.Column="2" Classes="mono muted" Text="{Binding ThreadsText}" FontSize="11" VerticalAlignment="Center" />
+
+                                                        <StackPanel Grid.Column="3" Spacing="3" VerticalAlignment="Center">
+                                                            <TextBlock Classes="mono" Text="{Binding TemperatureText}" Foreground="{Binding TemperatureBrush}" FontSize="12" FontWeight="SemiBold" />
+                                                            <controls:MeterBar Value="{Binding TemperatureBarPercent}" BarBrush="{Binding TemperatureBrush}" IsVisible="{Binding HasTemperature}" />
+                                                        </StackPanel>
+
+                                                        <TextBlock Grid.Column="4" Classes="mono muted" Text="{Binding TjMaxDistanceText}" FontSize="11" VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="5" Classes="mono muted" Text="{Binding MinTempText}" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="6" Classes="mono muted" Text="{Binding MaxTempText}" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Center" />
+
+                                                        <StackPanel Grid.Column="7" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                            <TextBlock Classes="mono" Text="{Binding ClockText}" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Right" Foreground="#22D3EE" />
+                                                            <TextBlock Text="{Binding ClockSourceText}" Classes="muted" FontSize="9" HorizontalAlignment="Right" />
+                                                        </StackPanel>
+
+                                                        <Grid Grid.Column="8" ColumnDefinitions="*,52" ColumnSpacing="8" VerticalAlignment="Center">
+                                                            <controls:MeterBar Value="{Binding LoadPercent}" VerticalAlignment="Center" />
+                                                            <TextBlock Grid.Column="1" Classes="mono" Text="{Binding LoadText}" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                                        </Grid>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Spec-Sheet Grid + Cache Hierarchy + Instruction Sets -->
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                            <Border Grid.Column="0" Classes="card" Padding="0">
+                                <StackPanel>
+                                    <Border Classes="cpuzHeader">
+                                        <TextBlock Text="PROCESSOR SPECIFICATION" FontSize="11" FontWeight="Bold" LetterSpacing="0.6" />
+                                    </Border>
+                                    <ItemsControl ItemsSource="{Binding CpuSpecRows}" Margin="12,10">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:KeyValueRowViewModel">
+                                                <Grid ColumnDefinitions="175,*" ColumnSpacing="10" Margin="0,4">
+                                                    <TextBlock Text="{Binding Label}" Classes="muted" FontSize="11" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="11" FontWeight="Medium" TextWrapping="Wrap" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+
+                            <StackPanel Grid.Column="1" Spacing="12">
+                                <Border Classes="card" Padding="0">
+                                    <StackPanel>
+                                        <Border Classes="cpuzHeader">
+                                            <TextBlock Text="CACHE HIERARCHY" FontSize="11" FontWeight="Bold" LetterSpacing="0.6" />
+                                        </Border>
+                                        <ItemsControl ItemsSource="{Binding CpuCaches}" Margin="12,10">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <WrapPanel Orientation="Horizontal" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:CpuCacheCardViewModel">
+                                                    <Border Classes="subcard" Width="210" Margin="0,0,8,8">
+                                                        <StackPanel Spacing="2">
+                                                            <TextBlock Text="{Binding Title}" Classes="muted" FontSize="10" FontWeight="Bold" />
+                                                            <TextBlock Classes="mono" Text="{Binding SizeText}" FontSize="16" FontWeight="SemiBold" Foreground="#22D3EE" />
+                                                            <TextBlock Text="{Binding DetailText}" Classes="muted" FontSize="10" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Classes="card" Padding="0">
+                                    <StackPanel>
+                                        <Border Classes="cpuzHeader">
+                                            <TextBlock Text="INSTRUCTION SETS" FontSize="11" FontWeight="Bold" LetterSpacing="0.6" />
+                                        </Border>
+                                        <ItemsControl ItemsSource="{Binding CpuInstructionSets}" Margin="12,10">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <WrapPanel Orientation="Horizontal" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Background="#18202C" BorderBrush="#2A3548" BorderThickness="1" CornerRadius="4" Padding="7,3" Margin="0,0,5,5">
+                                                        <TextBlock Classes="mono" Text="{Binding}" FontSize="10" FontWeight="SemiBold" />
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- 2: MAINBOARD & BIOS -->
+                <ScrollViewer IsVisible="{Binding IsMainboardPage}" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Spacing="12" Margin="0,0,16,14">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel>
+                                <TextBlock Text="Mainboard, BIOS &amp; System" FontSize="16" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding InventoryStatusText}" Classes="muted" FontSize="11" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Content="Refresh inventory" Command="{Binding ReloadInventoryCommand}" VerticalAlignment="Center" />
+                        </Grid>
+
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                            <Border Grid.Column="0" Classes="card" Padding="0">
+                                <StackPanel>
+                                    <Border Classes="cpuzHeader">
+                                        <TextBlock Text="MOTHERBOARD" FontSize="11" FontWeight="Bold" LetterSpacing="0.6" />
+                                    </Border>
+                                    <ItemsControl ItemsSource="{Binding MotherboardRows}" Margin="12,10">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:KeyValueRowViewModel">
+                                                <Grid ColumnDefinitions="170,*" ColumnSpacing="10" Margin="0,4">
+                                                    <TextBlock Text="{Binding Label}" Classes="muted" FontSize="11" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="12" FontWeight="Medium" TextWrapping="Wrap" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Grid.Column="1" Classes="card" Padding="0">
+                                <StackPanel>
+                                    <Border Classes="cpuzHeader">
+                                        <TextBlock Text="BIOS / UEFI FIRMWARE" FontSize="11" FontWeight="Bold" LetterSpacing="0.6" />
+                                    </Border>
+                                    <ItemsControl ItemsSource="{Binding BiosRows}" Margin="12,10">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:KeyValueRowViewModel">
+                                                <Grid ColumnDefinitions="170,*" ColumnSpacing="10" Margin="0,4">
+                                                    <TextBlock Text="{Binding Label}" Classes="muted" FontSize="11" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="12" FontWeight="Medium" TextWrapping="Wrap" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <Border Classes="card" Padding="0">
+                            <StackPanel>
+                                <Border Classes="cpuzHeader">
+                                    <TextBlock Text="SYSTEM &amp; OPERATING SYSTEM" FontSize="11" FontWeight="Bold" LetterSpacing="0.6" />
+                                </Border>
+                                <ItemsControl ItemsSource="{Binding SystemOsRows}" Margin="12,10">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:KeyValueRowViewModel">
+                                            <Grid ColumnDefinitions="200,*" ColumnSpacing="10" Margin="0,4">
+                                                <TextBlock Text="{Binding Label}" Classes="muted" FontSize="11" />
+                                                <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="12" TextWrapping="Wrap" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- 3: MEMORY & SPD -->
+                <ScrollViewer IsVisible="{Binding IsMemoryPage}" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Spacing="12" Margin="0,0,16,14">
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="12" RowDefinitions="Auto">
+                            <Border Grid.Column="0" Classes="card">
+                                <StackPanel Spacing="8">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Classes="sectionHeader" Text="PHYSICAL MEMORY (OS REPORTED)" VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                                            <TextBlock Classes="mono" Text="{Binding MemoryLoadText}" FontSize="16" FontWeight="Bold" Foreground="#22D3EE" />
+                                            <TextBlock Classes="muted" Text="in use" FontSize="10" VerticalAlignment="Bottom" Margin="0,0,0,3" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <controls:MeterBar Value="{Binding MemoryLoadPercent}" />
+                                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                                        <Border Classes="metricTile">
+                                            <StackPanel>
+                                                <TextBlock Text="TOTAL" Classes="muted" FontSize="9" />
+                                                <TextBlock Classes="mono" Text="{Binding MemoryTotalText}" FontSize="14" FontWeight="SemiBold" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Grid.Column="1" Classes="metricTile">
+                                            <StackPanel>
+                                                <TextBlock Text="USED" Classes="muted" FontSize="9" />
+                                                <TextBlock Classes="mono" Text="{Binding MemoryUsedText}" FontSize="14" FontWeight="SemiBold" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Grid.Column="2" Classes="metricTile">
+                                            <StackPanel>
+                                                <TextBlock Text="AVAILABLE" Classes="muted" FontSize="9" />
+                                                <TextBlock Classes="mono" Text="{Binding MemoryAvailableText}" FontSize="14" FontWeight="SemiBold" Foreground="#22D3EE" />
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Grid.Column="1" Classes="card">
+                                <StackPanel Spacing="8">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Classes="sectionHeader" Text="COMMITTED MEMORY &amp; BUS CLOCK" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Classes="mono" Text="{Binding CommitUsedText}" FontSize="14" FontWeight="SemiBold" />
+                                    </Grid>
+                                    <controls:MeterBar Value="{Binding CommitPercent}" />
+                                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                        <Border Classes="metricTile">
+                                            <StackPanel>
+                                                <TextBlock Text="COMMIT LIMIT" Classes="muted" FontSize="9" />
+                                                <TextBlock Classes="mono" Text="{Binding CommitLimitText}" FontSize="13" FontWeight="SemiBold" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Grid.Column="1" Classes="metricTile">
+                                            <StackPanel>
+                                                <TextBlock Text="MEMORY BUS" Classes="muted" FontSize="9" />
+                                                <TextBlock Classes="mono" Text="{Binding MemoryPhysicalClockSummary}" FontSize="12" FontWeight="SemiBold" Foreground="#22D3EE" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <Border Classes="card" Padding="0">
+                            <StackPanel>
+                                <Border Classes="cpuzHeader">
+                                    <TextBlock Text="POPULATED MEMORY SLOTS" FontSize="11" FontWeight="Bold" LetterSpacing="0.6" />
+                                </Border>
+                                <ItemsControl ItemsSource="{Binding MemoryModules}" Margin="12,10">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:MemoryModuleCardViewModel">
+                                            <Border Classes="subcard" Margin="0,0,0,8">
+                                                <Grid ColumnDefinitions="210,*,*,*,*" ColumnSpacing="12">
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Slot}" FontWeight="SemiBold" FontSize="12" />
+                                                        <TextBlock Text="{Binding PhysicalClockNote}" Classes="muted" FontSize="10" TextWrapping="Wrap" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="1">
+                                                        <TextBlock Text="CAPACITY / TYPE" Classes="muted" FontSize="9" />
+                                                        <TextBlock Text="{Binding Capacity}" FontWeight="SemiBold" />
+                                                        <TextBlock Text="{Binding Generation}" Foreground="#22D3EE" FontSize="11" FontWeight="Bold" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="2">
+                                                        <TextBlock Text="RATED / CONFIGURED" Classes="muted" FontSize="9" />
+                                                        <TextBlock Classes="mono" Text="{Binding RatedSpeed}" FontSize="12" />
+                                                        <TextBlock Classes="mono muted" Text="{Binding ConfiguredSpeed}" FontSize="10" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="3">
+                                                        <TextBlock Text="VOLTAGE" Classes="muted" FontSize="9" />
+                                                        <TextBlock Classes="mono" Text="{Binding Voltage}" FontSize="12" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="4">
+                                                        <TextBlock Text="PART / VENDOR" Classes="muted" FontSize="9" />
+                                                        <TextBlock Text="{Binding PartNumber}" FontSize="11" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding Manufacturer}" Classes="muted" FontSize="10" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Classes="card" Padding="0">
+                            <StackPanel>
+                                <Border Classes="cpuzHeader">
+                                    <TextBlock Text="SPD / XMP / EXPO PROFILES &amp; ADVISOR" FontSize="11" FontWeight="Bold" LetterSpacing="0.6" />
+                                </Border>
+                                <ItemsControl ItemsSource="{Binding SpdProfileRows}" Margin="12,10">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:KeyValueRowViewModel">
+                                            <Grid ColumnDefinitions="200,*" ColumnSpacing="10" Margin="0,4">
+                                                <TextBlock Text="{Binding Label}" Classes="muted" FontSize="11" />
+                                                <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="11" TextWrapping="Wrap" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- 4: GRAPHICS -->
+                <ScrollViewer IsVisible="{Binding IsGraphicsPage}" HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding GpuCards}" Margin="0,0,16,2">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:GpuCardViewModel">
+                                <Border Classes="card" Margin="0,0,0,12" Padding="0">
+                                    <StackPanel>
+                                        <Border Classes="cpuzHeader">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <StackPanel Spacing="1">
+                                                    <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" />
+                                                    <TextBlock Text="{Binding DriverInfo}" Classes="muted" FontSize="11" />
+                                                </StackPanel>
+                                                <Border Grid.Column="1" Background="#11313D" BorderBrush="#22D3EE" BorderThickness="1" CornerRadius="4" Padding="8,3" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding CategoryTag}" Foreground="#22D3EE" FontSize="10" FontWeight="Bold" />
+                                                </Border>
+                                            </Grid>
+                                        </Border>
+
+                                        <StackPanel Margin="14" Spacing="10">
+                                            <Grid ColumnDefinitions="*,*,*,*,*,*,*" ColumnSpacing="8">
+                                                <Border Classes="subcard">
+                                                    <StackPanel>
+                                                        <TextBlock Text="CORE TEMP" Classes="muted" FontSize="9" />
+                                                        <TextBlock Classes="mono" Text="{Binding CoreTempText}" FontSize="14" FontWeight="SemiBold" />
+                                                    </StackPanel>
+                                                </Border>
+                                                <Border Grid.Column="1" Classes="subcard">
+                                                    <StackPanel>
+                                                        <TextBlock Text="HOT SPOT" Classes="muted" FontSize="9" />
+                                                        <TextBlock Classes="mono" Text="{Binding HotspotTempText}" FontSize="14" FontWeight="SemiBold" />
+                                                    </StackPanel>
+                                                </Border>
+                                                <Border Grid.Column="2" Classes="subcard">
+                                                    <StackPanel>
+                                                        <TextBlock Text="VRAM JUNCTION" Classes="muted" FontSize="9" />
+                                                        <TextBlock Classes="mono" Text="{Binding MemoryJunctionText}" FontSize="14" FontWeight="SemiBold" />
+                                                    </StackPanel>
+                                                </Border>
+                                                <Border Grid.Column="3" Classes="subcard">
+                                                    <StackPanel>
+                                                        <TextBlock Text="CORE CLOCK" Classes="muted" FontSize="9" />
+                                                        <TextBlock Classes="mono" Text="{Binding CoreClockText}" FontSize="14" FontWeight="SemiBold" Foreground="#22D3EE" />
+                                                    </StackPanel>
+                                                </Border>
+                                                <Border Grid.Column="4" Classes="subcard">
+                                                    <StackPanel>
+                                                        <TextBlock Text="MEM CLOCK" Classes="muted" FontSize="9" />
+                                                        <TextBlock Classes="mono" Text="{Binding MemoryClockText}" FontSize="14" FontWeight="SemiBold" />
+                                                    </StackPanel>
+                                                </Border>
+                                                <Border Grid.Column="5" Classes="subcard">
+                                                    <StackPanel>
+                                                        <TextBlock Text="VOLTAGE" Classes="muted" FontSize="9" />
+                                                        <TextBlock Classes="mono" Text="{Binding VoltageText}" FontSize="14" FontWeight="SemiBold" />
+                                                    </StackPanel>
+                                                </Border>
+                                                <Border Grid.Column="6" Classes="subcard">
+                                                    <StackPanel>
+                                                        <TextBlock Text="POWER" Classes="muted" FontSize="9" />
+                                                        <TextBlock Classes="mono" Text="{Binding PowerText}" FontSize="14" FontWeight="SemiBold" />
+                                                    </StackPanel>
+                                                </Border>
+                                            </Grid>
+
+                                            <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
+                                                <Border Classes="subcard">
+                                                    <StackPanel Spacing="4">
+                                                        <Grid ColumnDefinitions="*,Auto">
+                                                            <TextBlock Text="CORE / 3D UTILIZATION" Classes="muted" FontSize="10" />
+                                                            <TextBlock Grid.Column="1" Classes="mono" Text="{Binding CoreLoadText}" FontWeight="SemiBold" />
+                                                        </Grid>
+                                                        <controls:MeterBar Value="{Binding CoreLoadPercent}" />
+                                                    </StackPanel>
+                                                </Border>
+                                                <Border Grid.Column="1" Classes="subcard">
+                                                    <StackPanel Spacing="4">
+                                                        <Grid ColumnDefinitions="*,Auto">
+                                                            <TextBlock Text="VRAM ALLOCATION" Classes="muted" FontSize="10" />
+                                                            <TextBlock Grid.Column="1" Classes="mono" Text="{Binding VramSummaryText}" FontWeight="SemiBold" />
+                                                        </Grid>
+                                                        <controls:MeterBar Value="{Binding VramPercent}" IsVisible="{Binding HasVram}" />
+                                                    </StackPanel>
+                                                </Border>
+                                                <Border Grid.Column="2" Classes="subcard" MinWidth="170">
+                                                    <StackPanel Spacing="2">
+                                                        <TextBlock Text="PCIE THROUGHPUT" Classes="muted" FontSize="10" />
+                                                        <TextBlock Classes="mono" Text="{Binding PcieRxText, StringFormat='Rx: {0}'}" FontSize="11" />
+                                                        <TextBlock Classes="mono" Text="{Binding PcieTxText, StringFormat='Tx: {0}'}" FontSize="11" />
+                                                    </StackPanel>
+                                                </Border>
+                                            </Grid>
+
+                                            <StackPanel Spacing="6">
+                                                <TextBlock Text="ENGINE UTILIZATION" Classes="sectionHeader" FontSize="10" />
+                                            <ItemsControl ItemsSource="{Binding EngineLoads}" Margin="0,0,-6,-6">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <UniformGrid Columns="5" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:EngineLoadItemViewModel">
+                                                        <Border Classes="subcard" Margin="0,0,6,6" Padding="8,6">
+                                                            <StackPanel Spacing="5">
+                                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                                                    <TextBlock Text="{Binding Name}" Classes="muted" FontSize="10" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                                    <TextBlock Grid.Column="1" Classes="mono" Text="{Binding ValueText}" FontSize="10" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                                </Grid>
+                                                                <Grid Height="5">
+                                                                    <controls:MeterBar Value="{Binding Percent}" IsVisible="{Binding HasLoad}" />
+                                                                </Grid>
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+
+                <!-- 5: STORAGE & BATTERY -->
+                <ScrollViewer IsVisible="{Binding IsStoragePage}" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Spacing="12" Margin="0,0,16,14">
+                        <Border Classes="card" Padding="0">
+                            <StackPanel>
+                                <Border Classes="cpuzHeader">
+                                    <TextBlock Text="STORAGE DEVICES &amp; HEALTH" FontSize="11" FontWeight="Bold" LetterSpacing="0.6" />
+                                </Border>
+                                <ItemsControl ItemsSource="{Binding StorageDisks}" Margin="12,10">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:StorageDiskCardViewModel">
+                                            <Border Classes="subcard" Margin="0,0,0,8">
+                                                <Grid ColumnDefinitions="*,110,110,110,110" ColumnSpacing="10">
+                                                    <StackPanel Spacing="2">
+                                                        <TextBlock Text="{Binding Model}" FontWeight="SemiBold" FontSize="13" />
+                                                        <TextBlock Text="{Binding ExtraTelemetry}" Classes="muted" FontSize="10" TextWrapping="Wrap" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="1">
+                                                        <TextBlock Text="HEALTH" Classes="muted" FontSize="9" />
+                                                        <TextBlock Text="{Binding Health}" Foreground="{Binding HealthBrush}" FontWeight="Bold" FontSize="12" />
+                                                        <TextBlock Text="{Binding OperationalStatus}" Classes="muted" FontSize="10" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="2">
+                                                        <TextBlock Text="BUS / MEDIA" Classes="muted" FontSize="9" />
+                                                        <TextBlock Text="{Binding Bus}" FontWeight="SemiBold" />
+                                                        <TextBlock Text="{Binding Media}" Classes="muted" FontSize="10" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="3">
+                                                        <TextBlock Text="CAPACITY" Classes="muted" FontSize="9" />
+                                                        <TextBlock Classes="mono" Text="{Binding Capacity}" FontWeight="SemiBold" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="4">
+                                                        <TextBlock Text="FIRMWARE" Classes="muted" FontSize="9" />
+                                                        <TextBlock Classes="mono" Text="{Binding Firmware}" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
+                        <Panel IsVisible="{Binding HasBattery}">
+                            <Border Classes="card" Padding="0" DataContext="{Binding BatteryCard}">
+                                <StackPanel x:DataType="vm:BatteryCardViewModel">
+                                <Border Classes="cpuzHeader">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Text="BATTERY TELEMETRY &amp; WEAR" FontSize="11" FontWeight="Bold" LetterSpacing="0.6" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Status}" Foreground="#22D3EE" FontSize="11" FontWeight="SemiBold" />
+                                    </Grid>
+                                </Border>
+                                <StackPanel Margin="14" Spacing="10">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" />
+                                        <TextBlock Grid.Column="1" Classes="mono" Text="{Binding ChargeText}" FontSize="16" FontWeight="Bold" Foreground="#22D3EE" />
+                                    </Grid>
+                                    <controls:MeterBar Value="{Binding ChargePercent}" />
+                                    <Grid ColumnDefinitions="*,*,*,*,*,*" ColumnSpacing="8">
+                                        <Border Classes="subcard">
+                                            <StackPanel>
+                                                <TextBlock Text="REMAINING" Classes="muted" FontSize="9" />
+                                                <TextBlock Classes="mono" Text="{Binding RemainingText}" FontWeight="SemiBold" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Grid.Column="1" Classes="subcard">
+                                            <StackPanel>
+                                                <TextBlock Text="FULL CHARGED" Classes="muted" FontSize="9" />
+                                                <TextBlock Classes="mono" Text="{Binding FullChargedText}" FontWeight="SemiBold" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Grid.Column="2" Classes="subcard">
+                                            <StackPanel>
+                                                <TextBlock Text="DESIGNED" Classes="muted" FontSize="9" />
+                                                <TextBlock Classes="mono" Text="{Binding DesignedText}" FontWeight="SemiBold" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Grid.Column="3" Classes="subcard">
+                                            <StackPanel>
+                                                <TextBlock Text="WEAR" Classes="muted" FontSize="9" />
+                                                <TextBlock Classes="mono" Text="{Binding WearText}" FontWeight="SemiBold" Foreground="#F59E0B" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Grid.Column="4" Classes="subcard">
+                                            <StackPanel>
+                                                <TextBlock Text="VOLTAGE" Classes="muted" FontSize="9" />
+                                                <TextBlock Classes="mono" Text="{Binding VoltageText}" FontWeight="SemiBold" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Grid.Column="5" Classes="subcard">
+                                            <StackPanel>
+                                                <TextBlock Text="RATE / CURRENT" Classes="muted" FontSize="9" />
+                                                <TextBlock Classes="mono" Text="{Binding RateText}" FontWeight="SemiBold" />
+                                                <TextBlock Classes="mono muted" Text="{Binding CurrentText}" FontSize="10" />
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                </StackPanel>
+                            </StackPanel>
+                            </Border>
+                        </Panel>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- 6: SENSORS EXPLORER -->
+                <Grid IsVisible="{Binding IsSensorsPage}" ColumnDefinitions="196,*" ColumnSpacing="12" Margin="0,0,16,0">
+                    <Border Classes="card">
+                        <Grid RowDefinitions="Auto,*" RowSpacing="8">
+                            <StackPanel>
+                                <TextBlock Text="Filter by hardware" FontSize="14" FontWeight="SemiBold" />
+                                <TextBlock Classes="muted" FontSize="10" Text="Click any device to filter sensors" />
+                            </StackPanel>
+                            <ListBox Grid.Row="1" ItemsSource="{Binding DeviceFilters}"
+                                     SelectedItem="{Binding SelectedDeviceFilter, Mode=TwoWay}"
+                                     Background="Transparent" BorderThickness="0"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:HardwareDeviceFilterOption">
+                                        <StackPanel Spacing="1" Margin="0,3">
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="11" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding Category}" Foreground="{DynamicResource AccentBrush}" FontSize="9" FontWeight="Bold" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Grid>
+                    </Border>
+
+                    <Grid Grid.Column="1" RowDefinitions="*,Auto" RowSpacing="10">
+                        <Border Classes="card">
+                            <Grid RowDefinitions="Auto,Auto,*" RowSpacing="6">
+                                <StackPanel Spacing="6">
+                                    <StackPanel>
+                                        <TextBlock Text="Sensors explorer" FontSize="15" FontWeight="SemiBold" />
+                                        <TextBlock Classes="muted" FontSize="11" Text="{Binding CountsText}" />
+                                    </StackPanel>
+                                    <Grid ColumnDefinitions="125,130,*" ColumnSpacing="8">
+                                        <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" Height="40" FontSize="12"
+                                                  ItemsSource="{Binding AvailabilityFilters}"
+                                                  SelectedItem="{Binding SelectedAvailabilityFilter, Mode=TwoWay}" />
+                                        <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" Height="40" FontSize="12"
+                                                  ItemsSource="{Binding SensorTypeFilters}"
+                                                  SelectedItem="{Binding SelectedSensorType, Mode=TwoWay}" />
+                                        <TextBox Grid.Column="2" HorizontalAlignment="Stretch" Height="40" FontSize="12"
+                                                 VerticalContentAlignment="Center"
+                                                 PlaceholderText="Search sensor, hardware, provider"
+                                                 Text="{Binding SearchText, Mode=TwoWay}" />
+                                    </Grid>
+                                </StackPanel>
+
+                                <Grid Grid.Row="1" ColumnDefinitions="*,128,52,78,26,42,42,86,58" ColumnSpacing="6" Margin="10,4,26,2">
+                                    <TextBlock Classes="columnHeader" Text="Sensor" />
+                                    <TextBlock Grid.Column="1" Classes="columnHeader" Text="Hardware" />
+                                    <TextBlock Grid.Column="2" Classes="columnHeader" Text="Type" />
+                                    <TextBlock Grid.Column="3" Classes="columnHeader" Text="Value" HorizontalAlignment="Right" />
+                                    <TextBlock Grid.Column="4" Classes="columnHeader" Text="Unit" />
+                                    <TextBlock Grid.Column="5" Classes="columnHeader" Text="Min" HorizontalAlignment="Right" />
+                                    <TextBlock Grid.Column="6" Classes="columnHeader" Text="Max" HorizontalAlignment="Right" />
+                                    <TextBlock Grid.Column="7" Classes="columnHeader" Text="Status" />
+                                    <TextBlock Grid.Column="8" Classes="columnHeader" Text="Updated" />
+                                </Grid>
+
+                                <ListBox Grid.Row="2" Classes="sensorList" ItemsSource="{Binding Sensors}"
+                                         SelectedItem="{Binding SelectedSensorRow, Mode=TwoWay}"
+                                         Background="Transparent" BorderThickness="0" Padding="0"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                         IsVisible="{Binding !HasNoSensors}">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:SensorRowViewModel">
+                                            <Border Background="Transparent" ToolTip.Tip="{Binding TooltipText}" Padding="10,3,10,3">
+                                                <Grid ColumnDefinitions="*,128,52,78,26,42,42,86,58" ColumnSpacing="6">
+                                                    <TextBlock Text="{Binding SensorName}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" FontSize="12" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding HardwareName}" Classes="muted" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" FontSize="11" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding SensorType}" Classes="muted" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" FontSize="11" />
+                                                    <TextBlock Grid.Column="3" Classes="mono" Text="{Binding ValueText}" HorizontalAlignment="Right" FontWeight="SemiBold" VerticalAlignment="Center" FontSize="12" />
+                                                    <TextBlock Grid.Column="4" Text="{Binding Unit}" Classes="muted" VerticalAlignment="Center" FontSize="11" />
+                                                    <TextBlock Grid.Column="5" Classes="mono muted" Text="{Binding MinText}" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="11" />
+                                                    <TextBlock Grid.Column="6" Classes="mono muted" Text="{Binding MaxText}" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="11" />
+                                                    <Border Grid.Column="7" Background="{Binding StatusBadgeBg}" CornerRadius="4" Padding="6,2" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding BadgeText}" Foreground="{Binding StatusBrush}" FontWeight="Bold" FontSize="10" />
+                                                    </Border>
+                                                    <TextBlock Grid.Column="8" Classes="mono muted" Text="{Binding TimestampText}" VerticalAlignment="Center" FontSize="11" />
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+
+                                <TextBlock Grid.Row="2" Classes="muted" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           IsVisible="{Binding HasNoSensors}"
+                                           Text="No sensors match the current filters." />
+                            </Grid>
+                        </Border>
+
+                        <!-- Selected Sensor Provenance Inspector -->
+                        <Panel Grid.Row="1" IsVisible="{Binding SelectedSensorRow, Converter={x:Static ObjectConverters.IsNotNull}}">
+                            <Border Classes="card" Padding="12" DataContext="{Binding SelectedSensorRow}">
+                                <Grid x:DataType="vm:SensorRowViewModel" ColumnDefinitions="*,*,*" ColumnSpacing="14">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Classes="sectionHeader" Text="SELECTED SENSOR" />
+                                        <TextBlock Text="{Binding SensorName}" FontWeight="SemiBold" FontSize="12" />
+                                        <TextBlock Classes="muted" Text="{Binding HardwareName}" FontSize="11" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Classes="mono muted" Text="{Binding SensorId}" FontSize="10" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Spacing="2">
+                                        <TextBlock Classes="sectionHeader" Text="PROVENANCE" />
+                                        <TextBlock Text="{Binding Provider, StringFormat='Provider: {0}'}" FontSize="11" />
+                                        <TextBlock Text="{Binding OriginText, StringFormat='Origin: {0}'}" Classes="muted" FontSize="11" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="2">
+                                        <TextBlock Classes="sectionHeader" Text="AVAILABILITY NOTE" />
+                                        <TextBlock Text="{Binding AvailabilityNote}" FontSize="11" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </Panel>
+                    </Grid>
+                </Grid>
+
+                <!-- 7: DIAGNOSTICS -->
+                <ScrollViewer IsVisible="{Binding IsDiagnosticsPage}" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Spacing="10" Margin="0,0,16,14">
+                        <StackPanel>
+                            <TextBlock Text="Evidence-based diagnostics" FontSize="16" FontWeight="SemiBold" />
+                            <TextBlock Classes="muted" FontSize="11" Text="{Binding DiagnosticsSummary}" />
+                            <TextBlock Classes="muted" FontSize="10" TextWrapping="Wrap"
+                                       Text="Rule-based findings with evidence and confidence. A finding is not a hardware-failure claim, and no universal thermal thresholds are assumed." />
+                        </StackPanel>
+
+                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
+                            <Border Classes="metricTile" Padding="12,9">
+                                <StackPanel>
+                                    <TextBlock Text="CRITICAL" Classes="muted" FontSize="9" />
+                                    <TextBlock Classes="mono" Text="{Binding DiagnosticCriticalCount}" FontSize="18" FontWeight="Bold" Foreground="#F87171" />
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="1" Classes="metricTile" Padding="12,9">
+                                <StackPanel>
+                                    <TextBlock Text="WARNING" Classes="muted" FontSize="9" />
+                                    <TextBlock Classes="mono" Text="{Binding DiagnosticWarningCount}" FontSize="18" FontWeight="Bold" Foreground="#FBBF24" />
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="2" Classes="metricTile" Padding="12,9">
+                                <StackPanel>
+                                    <TextBlock Text="INFO" Classes="muted" FontSize="9" />
+                                    <TextBlock Classes="mono" Text="{Binding DiagnosticInfoCount}" FontSize="18" FontWeight="Bold" Foreground="#22D3EE" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <TextBlock Text="No findings from the active rules." Classes="muted" IsVisible="{Binding HasNoDiagnostics}" />
+
+                        <ItemsControl ItemsSource="{Binding Diagnostics}" IsVisible="{Binding !HasNoDiagnostics}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Spacing="8" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:DiagnosticFindingViewModel">
+                                    <Border Classes="card" Padding="0">
+                                        <Grid ColumnDefinitions="Auto,*">
+                                            <Border Width="3" Background="{Binding SeverityBrush}" CornerRadius="3,0,0,3" />
+                                            <StackPanel Grid.Column="1" Spacing="5" Margin="13,12">
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                                    <Border Grid.Column="1" Background="{Binding SeverityBadgeBg}" CornerRadius="4" Padding="8,3" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding SeverityText}" Foreground="{Binding SeverityBrush}" FontWeight="Bold" FontSize="10" />
+                                                    </Border>
+                                                </Grid>
+                                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                                    <TextBlock Text="{Binding ConfidenceText}" Classes="muted" FontSize="10" />
+                                                    <TextBlock Text="{Binding HardwareName}" Classes="muted" FontSize="10" />
+                                                    <TextBlock Classes="mono muted" Text="{Binding RuleId}" FontSize="10" />
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding Evidence}" FontSize="12" TextWrapping="Wrap" Margin="0,2" />
+                                                <TextBlock Text="{Binding Recommendation}" Classes="muted" FontSize="11" TextWrapping="Wrap" IsVisible="{Binding HasRecommendation}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- 8: HISTORY -->
+                <Grid IsVisible="{Binding IsHistoryPage}" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="10">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,0,16,0">
+                        <StackPanel>
+                            <TextBlock Text="Historical analytics (SQLite)" FontSize="16" FontWeight="SemiBold" />
+                            <TextBlock Classes="muted" FontSize="11" Text="{Binding HistoryStatusText}" TextWrapping="Wrap" />
+                            <TextBlock Classes="muted" FontSize="10" Text="Line gaps mean missing samples; unavailable readings are never interpolated or zero-filled." />
+                        </StackPanel>
+                        <Button Grid.Column="1" Content="Reload history" Command="{Binding RefreshHistoryCommand}" VerticalAlignment="Center" />
+                    </Grid>
+
+                    <Grid Grid.Row="1" ColumnDefinitions="340,200,*" ColumnSpacing="10" Margin="0,0,16,0">
+                        <ComboBox ItemsSource="{Binding HistorySensors}"
+                                  SelectedItem="{Binding SelectedHistorySensor, Mode=TwoWay}"
+                                  HorizontalAlignment="Stretch">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:HistorySensorOptionViewModel">
+                                    <StackPanel Spacing="1">
+                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="10" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <ComboBox Grid.Column="1" ItemsSource="{Binding HistoryRanges}"
+                                  SelectedItem="{Binding SelectedHistoryRange, Mode=TwoWay}"
+                                  HorizontalAlignment="Stretch" MinHeight="44" VerticalContentAlignment="Center" />
+                        <TextBlock Grid.Column="2" Classes="mono muted" Text="{Binding HistoryDatabasePath}" FontSize="10"
+                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    </Grid>
+
+                    <!-- KPI Summary Strip -->
+                    <Grid Grid.Row="2" ColumnDefinitions="*,*,*,*" ColumnSpacing="10" Margin="0,0,16,0">
+                        <Border Classes="subcard">
+                            <StackPanel>
+                                <TextBlock Text="SAMPLES" Classes="muted" FontSize="10" />
+                                <TextBlock Classes="mono" Text="{Binding HistorySampleCountText}" FontSize="16" FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="1" Classes="subcard">
+                            <StackPanel>
+                                <TextBlock Text="MINIMUM" Classes="muted" FontSize="10" />
+                                <TextBlock Classes="mono" Text="{Binding HistoryMinStatText}" FontSize="16" FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="2" Classes="subcard">
+                            <StackPanel>
+                                <TextBlock Text="AVERAGE" Classes="muted" FontSize="10" />
+                                <TextBlock Classes="mono" Text="{Binding HistoryAvgStatText}" FontSize="16" FontWeight="SemiBold" Foreground="#22D3EE" />
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="3" Classes="subcard">
+                            <StackPanel>
+                                <TextBlock Text="MAXIMUM" Classes="muted" FontSize="10" />
+                                <TextBlock Classes="mono" Text="{Binding HistoryMaxStatText}" FontSize="16" FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <ScrollViewer Grid.Row="3" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Spacing="10" Margin="0,0,16,12">
+                            <Border Classes="card" Height="290">
+                                <Grid ColumnDefinitions="72,*" RowDefinitions="*,Auto" RowSpacing="6" ColumnSpacing="8">
+                                    <!-- Y Axis Scale -->
+                                    <Grid Grid.Row="0" Grid.Column="0" RowDefinitions="Auto,*,Auto">
+                                        <TextBlock Grid.Row="0" Classes="mono muted" Text="{Binding HistoryYMaxText}" FontSize="10" HorizontalAlignment="Right" />
+                                        <TextBlock Grid.Row="1" Classes="mono muted" Text="{Binding HistoryYMidText}" FontSize="10" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Row="2" Classes="mono muted" Text="{Binding HistoryYMinText}" FontSize="10" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+                                    </Grid>
+
+                                    <!-- Chart Plot Area with Subtle Gridlines -->
+                                    <Grid Grid.Row="0" Grid.Column="1">
+                                        <Grid RowDefinitions="*,*,*">
+                                            <Border Grid.Row="0" BorderBrush="#1F2837" BorderThickness="0,1,0,0" />
+                                            <Border Grid.Row="1" BorderBrush="#1F2837" BorderThickness="0,1,0,0" />
+                                            <Border Grid.Row="2" BorderBrush="#1F2837" BorderThickness="0,1,0,1" />
+                                        </Grid>
+                                        <Path Data="{Binding ChartArea}" Fill="#2422D3EE" Stretch="Fill" />
+                                        <Path Data="{Binding ChartLine}" Stroke="#22D3EE" StrokeThickness="2" Stretch="Fill" />
+                                        <TextBlock Text="{Binding HistoryStatusText}" Classes="muted"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                   TextWrapping="Wrap" MaxWidth="560" TextAlignment="Center"
+                                                   IsVisible="{Binding !HasHistorySamples}" />
+                                    </Grid>
+
+                                    <!-- X Axis Labels -->
+                                    <Grid Grid.Row="1" Grid.Column="1" ColumnDefinitions="*,Auto">
+                                        <TextBlock Classes="mono muted" Text="{Binding HistoryXStartText}" FontSize="10" />
+                                        <TextBlock Grid.Column="1" Classes="mono muted" Text="{Binding HistoryXEndText}" FontSize="10" />
+                                    </Grid>
+                                </Grid>
+                            </Border>
+
+                            <Border Classes="card">
+                                <Grid RowDefinitions="Auto,145" RowSpacing="6">
+                                    <TextBlock Text="Recent samples (latest 25)" FontWeight="SemiBold" FontSize="12" />
+                                    <ListBox Grid.Row="1" ItemsSource="{Binding HistoryPoints}" Background="Transparent" BorderThickness="0">
+                                        <ListBox.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel Orientation="Horizontal" />
+                                            </ItemsPanelTemplate>
+                                        </ListBox.ItemsPanel>
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:HistoryPointViewModel">
+                                                <Border Classes="subcard" Padding="8,5" Margin="0,0,6,6" Width="148">
+                                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                                        <TextBlock Classes="mono muted" Text="{Binding TimeText}" FontSize="10" />
+                                                        <TextBlock Classes="mono" Text="{Binding ValueText}" FontSize="11" FontWeight="SemiBold" />
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+
+                <!-- 9: REPORTS -->
+                <ScrollViewer IsVisible="{Binding IsReportsPage}" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Spacing="12" Margin="0,0,16,14">
+                        <Border Classes="card">
+                            <StackPanel Spacing="10">
+                                <TextBlock Text="Export local hardware report" FontSize="16" FontWeight="SemiBold" />
+                                <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                                           Text="Exports the current snapshot (providers, discovered hardware, system inventory, every sensor reading with provenance, and diagnostics) to a local file. Nothing is uploaded." />
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Button Classes="primary" Content="Export HTML" Command="{Binding ExportHtmlCommand}" />
+                                    <Button Content="Export PDF" Command="{Binding ExportPdfCommand}" />
+                                    <Button Content="Export JSON" Command="{Binding ExportJsonCommand}" />
+                                    <Button Content="Export CSV" Command="{Binding ExportCsvCommand}" />
+                                    <Button Content="Open reports folder" Command="{Binding OpenReportsFolderCommand}" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding ReportStatusText}" FontSize="12" TextWrapping="Wrap" />
+                                <TextBlock Classes="mono muted" Text="{Binding ReportsDirectoryText, StringFormat='Directory: {0}'}" FontSize="10" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Classes="card">
+                            <StackPanel Spacing="10">
+                                <TextBlock Text="Current snapshot contents" FontSize="15" FontWeight="SemiBold" />
+                                <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="10">
+                                    <Border Classes="metricTile">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="PROVIDERS" Classes="muted" FontSize="9" />
+                                            <TextBlock Text="{Binding StatusDetailText}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Grid.Column="1" Classes="metricTile">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="SENSORS" Classes="muted" FontSize="9" />
+                                            <TextBlock Text="{Binding CountsText}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Grid.Column="2" Classes="metricTile">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="DIAGNOSTICS" Classes="muted" FontSize="9" />
+                                            <TextBlock Text="{Binding DiagnosticsSummary}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" Classes="metricTile">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="SYSTEM INVENTORY" Classes="muted" FontSize="9" />
+                                            <TextBlock Text="{Binding InventoryStatusText}" FontSize="12" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                                <WrapPanel Orientation="Horizontal">
+                                    <Border Classes="pill" Margin="0,0,6,6"><TextBlock Text="Providers &amp; health" FontSize="10" /></Border>
+                                    <Border Classes="pill" Margin="0,0,6,6"><TextBlock Text="Devices &amp; hardware IDs" FontSize="10" /></Border>
+                                    <Border Classes="pill" Margin="0,0,6,6"><TextBlock Text="System inventory" FontSize="10" /></Border>
+                                    <Border Classes="pill" Margin="0,0,6,6"><TextBlock Text="All sensor readings + provenance" FontSize="10" /></Border>
+                                    <Border Classes="pill" Margin="0,0,6,6"><TextBlock Text="Diagnostics findings" FontSize="10" /></Border>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Classes="card">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Privacy &amp; verification" FontWeight="SemiBold" FontSize="13" />
+                                <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap"
+                                           Text="Reports contain hardware identifiers, sensor readings, and diagnostic evidence. Serial numbers and computer names are excluded by design." />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- 10: SETTINGS -->
+                <ScrollViewer IsVisible="{Binding IsSettingsPage}" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Spacing="12" Margin="0,0,16,14">
+                        <Border Classes="card">
+                            <StackPanel Spacing="12">
+                                <StackPanel Spacing="1">
+                                    <TextBlock Text="Units &amp; Polling" FontSize="15" FontWeight="SemiBold" />
+                                    <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap"
+                                               Text="Temperature display unit and live refresh cadence. History is always stored canonically in °C." />
+                                </StackPanel>
+
+                                <StackPanel Spacing="6">
+                                    <TextBlock Classes="muted" FontSize="11" Text="Temperature display unit" />
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <Button Classes="option" Classes.active="{Binding IsCelsiusSelected}" Content="Celsius (°C)" Command="{Binding SetTemperatureUnitCommand}" CommandParameter="C" />
+                                        <Button Classes="option" Classes.active="{Binding IsFahrenheitSelected}" Content="Fahrenheit (°F)" Command="{Binding SetTemperatureUnitCommand}" CommandParameter="F" />
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <StackPanel Spacing="6">
+                                    <TextBlock Classes="muted" FontSize="11" Text="Live refresh interval" />
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <Button Classes="option" Classes.active="{Binding IsRefresh1Selected}" Content="1 s" Command="{Binding SetRefreshIntervalCommand}" CommandParameter="1" />
+                                        <Button Classes="option" Classes.active="{Binding IsRefresh2Selected}" Content="2 s" Command="{Binding SetRefreshIntervalCommand}" CommandParameter="2" />
+                                        <Button Classes="option" Classes.active="{Binding IsRefresh5Selected}" Content="5 s" Command="{Binding SetRefreshIntervalCommand}" CommandParameter="5" />
+                                        <Button Classes="option" Classes.active="{Binding IsRefresh10Selected}" Content="10 s" Command="{Binding SetRefreshIntervalCommand}" CommandParameter="10" />
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <TextBlock Text="{Binding SettingsStatusText}" Classes="mono muted" FontSize="10" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Classes="card">
+                            <StackPanel Spacing="12">
+                                <StackPanel Spacing="1">
+                                    <TextBlock Text="SQLite History" FontSize="15" FontWeight="SemiBold" />
+                                    <TextBlock Classes="muted" FontSize="11" Text="Local sampling and retention. Unavailable values are never stored as zero." />
+                                </StackPanel>
+
+                                <StackPanel Spacing="6">
+                                    <TextBlock Classes="muted" FontSize="11" Text="Sample interval" />
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <Button Classes="option" Classes.active="{Binding IsHistorySample10Selected}" Content="10 s" Command="{Binding SetHistorySampleIntervalCommand}" CommandParameter="10" />
+                                        <Button Classes="option" Classes.active="{Binding IsHistorySample30Selected}" Content="30 s" Command="{Binding SetHistorySampleIntervalCommand}" CommandParameter="30" />
+                                        <Button Classes="option" Classes.active="{Binding IsHistorySample60Selected}" Content="60 s" Command="{Binding SetHistorySampleIntervalCommand}" CommandParameter="60" />
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <StackPanel Spacing="6">
+                                    <TextBlock Classes="muted" FontSize="11" Text="Retention" />
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <Button Classes="option" Classes.active="{Binding IsHistoryRetention7Selected}" Content="7 days" Command="{Binding SetHistoryRetentionCommand}" CommandParameter="7" />
+                                        <Button Classes="option" Classes.active="{Binding IsHistoryRetention14Selected}" Content="14 days" Command="{Binding SetHistoryRetentionCommand}" CommandParameter="14" />
+                                        <Button Classes="option" Classes.active="{Binding IsHistoryRetention30Selected}" Content="30 days" Command="{Binding SetHistoryRetentionCommand}" CommandParameter="30" />
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <TextBlock Classes="mono muted" Text="{Binding HistoryDatabasePath}" FontSize="10" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Classes="card">
+                            <StackPanel Spacing="10">
+                                <TextBlock Text="Administrator Access" FontSize="15" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding AccessStatusText}" FontSize="11" TextWrapping="Wrap" />
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Button Classes="primary" Content="Restart as administrator" Command="{Binding RestartElevatedCommand}"
+                                            IsVisible="{Binding ShowElevationAction}" />
+                                    <Button Content="Re-check hardware access" Command="{Binding ReinitializeProvidersCommand}" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding ElevationStatusText}" Foreground="#22D3EE" FontSize="11" TextWrapping="Wrap"
+                                           IsVisible="{Binding ElevationStatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Classes="card">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Files &amp; About" FontSize="15" FontWeight="SemiBold" />
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Border CornerRadius="6" ClipToBounds="True" Width="30" Height="30" VerticalAlignment="Center">
+                                        <Image Source="avares://HardwareMonitor.UI/Assets/dhm-logo.png" Stretch="UniformToFill" />
+                                    </Border>
+                                    <TextBlock Text="Deep Hardware Monitor" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <TextBlock Classes="mono" Text="{Binding AppVersionText, StringFormat='Version: {0}'}" FontSize="11" />
+                                <TextBlock Classes="mono muted" Text="{Binding SettingsPathText, StringFormat='Settings: {0}'}" FontSize="10" TextWrapping="Wrap" />
+                                <TextBlock Classes="mono muted" Text="{Binding ReportsDirectoryText, StringFormat='Reports: {0}'}" FontSize="10" TextWrapping="Wrap" />
+                                <TextBlock Classes="muted" FontSize="10" Text="Local-first, read-only architecture. No telemetry, no overclocking, no BIOS writes. Third-party components are credited in THIRD-PARTY-NOTICES.md." Margin="0,4,0,0" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Grid>
+
+        <!-- Compact Mini HUD (always-on-top quick monitor) -->
+        <Border Grid.RowSpan="2" IsVisible="{Binding IsCompactMode}"
+                Background="{DynamicResource AppBackgroundBrush}"
+                Padding="12,10" PointerPressed="CompactHost_PointerPressed">
+            <Grid RowDefinitions="Auto,Auto,*" RowSpacing="8">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <Border CornerRadius="5" ClipToBounds="True" Width="26" Height="26" VerticalAlignment="Center">
+                            <Image Source="avares://HardwareMonitor.UI/Assets/dhm-logo.png" Stretch="UniformToFill" />
+                        </Border>
+                        <StackPanel Spacing="0">
+                            <TextBlock Text="Deep Hardware Monitor" FontSize="12" FontWeight="SemiBold" />
+                            <TextBlock Classes="muted" FontSize="9" Text="{Binding LastUpdatedText, StringFormat='Live · updated {0}'}" />
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                        <Button Classes="chip" Content="{Binding TemperatureUnitShortText}" Command="{Binding ToggleTemperatureUnitCommand}"
+                                ToolTip.Tip="Toggle °C / °F" />
+                        <Button Classes="chip" Content="{Binding PauseButtonText}" Command="{Binding TogglePauseCommand}" />
+                        <Button Classes="chip" Content="Restore" Command="{Binding ToggleCompactModeCommand}"
+                                ToolTip.Tip="Return to the full Deep Hardware Monitor window" />
+                    </StackPanel>
+                </Grid>
+                <TextBlock Grid.Row="1" Classes="muted" FontSize="9.5" TextTrimming="CharacterEllipsis" Text="{Binding SystemBannerText}" />
+                <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding CompactMetrics}" Margin="0,0,-6,-6">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Columns="2" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:QuickMetricViewModel">
+                                <Border Classes="quickTile" Margin="0,0,6,6" ToolTip.Tip="{Binding TooltipText}">
+                                    <StackPanel Spacing="3">
+                                        <TextBlock Text="{Binding Label}" Classes="muted" FontSize="9.5" FontWeight="SemiBold" LetterSpacing="0.5" />
+                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                            <TextBlock Classes="mono" Text="{Binding ValueText}" Foreground="{Binding ValueBrush}" FontSize="22" FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding UnitText}" Classes="muted" FontSize="10" VerticalAlignment="Bottom" Margin="0,0,0,4"
+                                                       IsVisible="{Binding HasUnit}" />
+                                        </StackPanel>
+                                        <Grid Height="4">
+                                            <controls:MeterBar Height="4" Value="{Binding Percent}" BarBrush="{Binding BarBrush}" IsVisible="{Binding HasBar}" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
+        </Border>
+
+        <!-- Startup Administrator Consent -->
+        <Border Grid.RowSpan="2" IsVisible="{Binding ShowAdminPrompt}" Background="#D90B0F14" Padding="20">
+            <Border Width="520" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource CardBorderBrush}"
+                    BorderThickness="1" CornerRadius="12" Padding="22">
+                <StackPanel Spacing="12">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Border CornerRadius="8" ClipToBounds="True" Width="38" Height="38" VerticalAlignment="Center">
+                            <Image Source="avares://HardwareMonitor.UI/Assets/dhm-logo.png" Stretch="UniformToFill" />
+                        </Border>
+                        <TextBlock Text="Run with administrator access?" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                               Text="Deep Hardware Monitor can show detailed CPU information — per-core temperatures, package power and full clock readings — when it runs as administrator. Windows will ask for your approval before restarting." />
+                    <Border Background="#161F2B" BorderBrush="#273349" BorderThickness="1" CornerRadius="8" Padding="12,10">
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="WITH ADMINISTRATOR ACCESS" Classes="muted" FontSize="9.5" FontWeight="SemiBold" LetterSpacing="0.5" />
+                            <TextBlock FontSize="11.5" Text="• Per-core CPU temperatures and package power" />
+                            <TextBlock FontSize="11.5" Text="• Full clock readings and complete sensor coverage" />
+                            <TextBlock FontSize="11.5" Text="• Monitoring stays read-only — no changes to hardware or settings" />
+                        </StackPanel>
+                    </Border>
+                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                        <Button Content="Continue without admin" Command="{Binding DismissAdminPromptCommand}" />
+                        <Button Classes="primary" Content="Restart as administrator" Command="{Binding RestartElevatedCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Border>
+    </Grid>
+</Window>

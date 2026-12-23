@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\..\assets\dhm-logo.ico</ApplicationIcon>
+    <RootNamespace>HardwareMonitor.App</RootNamespace>
+    <AssemblyName>DeepHardwareMonitor</AssemblyName>
+    <Version>0.1.0</Version>
+    <AssemblyTitle>Deep Hardware Monitor</AssemblyTitle>
+    <Product>Deep Hardware Monitor</Product>
+    <Company>Deep Hardware Monitor</Company>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent2" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.2" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HardwareMonitor.Core\HardwareMonitor.Core.csproj" />
+    <ProjectReference Include="..\HardwareMonitor.Engine\HardwareMonitor.Engine.csproj" />
+    <ProjectReference Include="..\HardwareMonitor.Persistence\HardwareMonitor.Persistence.csproj" />
+    <ProjectReference Include="..\HardwareMonitor.Providers\LibreHardwareMonitor\HardwareMonitor.Providers.LibreHardwareMonitor.csproj" />
+    <ProjectReference Include="..\HardwareMonitor.Providers\Windows\HardwareMonitor.Providers.Windows.csproj" />
+    <ProjectReference Include="..\HardwareMonitor.UI\HardwareMonitor.UI.csproj" />
+  </ItemGroup>
+
+</Project>
