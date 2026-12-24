@@ -16,45 +16,73 @@
 
     <Grid RowDefinitions="Auto,*">
 
+        <!-- Decorative full-window backdrop: ambient glows, dot matrix and circuit traces -->
+        <controls:AmbientBackdrop Grid.RowSpan="2" />
+
         <!-- Persistent Top Command & System Strip -->
-        <Border Grid.Row="0" IsVisible="{Binding IsFullMode}" Background="{DynamicResource SidebarBackgroundBrush}"
+        <Border Grid.Row="0" IsVisible="{Binding IsFullMode}" Background="{DynamicResource TopBarBackgroundBrush}"
                 BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,0,1"
-                Padding="18,10">
+                Padding="20,10">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                <StackPanel Spacing="2" VerticalAlignment="Center">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <Border CornerRadius="7" ClipToBounds="True" Width="34" Height="34" VerticalAlignment="Center">
-                            <Image Source="avares://HardwareMonitor.UI/Assets/dhm-logo.png" Stretch="UniformToFill" />
-                        </Border>
-                        <TextBlock Text="Deep Hardware Monitor" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" VerticalAlignment="Center" ClipToBounds="True">
+                    <Border CornerRadius="11" ClipToBounds="True" Width="38" Height="38"
+                            BorderBrush="{DynamicResource AccentBorderBrush}" BorderThickness="1" VerticalAlignment="Center">
+                        <Image Source="avares://HardwareMonitor.UI/Assets/dhm-logo.png" Stretch="UniformToFill" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="Deep Hardware Monitor" FontSize="17" FontWeight="Bold" VerticalAlignment="Center" />
+                            <Border Background="{DynamicResource AccentSoftBrush}" BorderBrush="{DynamicResource AccentBorderBrush}"
+                                    BorderThickness="1" CornerRadius="10" Padding="7,2" VerticalAlignment="Center">
+                                <TextBlock Text="READ-ONLY" FontSize="8.5" FontWeight="Bold" LetterSpacing="0.6"
+                                           Foreground="{DynamicResource AccentTextBrush}" />
+                            </Border>
+                        </StackPanel>
+                        <TextBlock Text="{Binding SystemBannerText}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
-                    <TextBlock Text="{Binding SystemBannerText}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" />
-                </StackPanel>
+                </Grid>
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="8">
                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,6,0">
-                        <TextBlock Classes="muted" HorizontalAlignment="Right" FontSize="10" Text="LAST POLL" />
-                        <TextBlock Classes="mono" HorizontalAlignment="Right" FontWeight="SemiBold" FontSize="12" Text="{Binding LastUpdatedText}" />
+                        <TextBlock Classes="muted" HorizontalAlignment="Right" FontSize="9" FontWeight="SemiBold" LetterSpacing="0.6" Text="LAST POLL" />
+                        <TextBlock Classes="mono" HorizontalAlignment="Right" FontWeight="SemiBold" FontSize="12"
+                                   Foreground="{DynamicResource AccentTextBrush}" Text="{Binding LastUpdatedText}" />
                     </StackPanel>
+                    <Button Content="{Binding ThemeButtonText}" Command="{Binding ToggleThemeCommand}"
+                            ToolTip.Tip="Toggle light / dark appearance (Ctrl+T)" />
                     <Button Content="{Binding TemperatureUnitButtonText}" Command="{Binding ToggleTemperatureUnitCommand}"
-                            ToolTip.Tip="Toggle °C / °F display unit" MinWidth="86" />
-                    <Button Content="{Binding PauseButtonText}" Command="{Binding TogglePauseCommand}" />
+                            ToolTip.Tip="Toggle °C / °F display unit (Ctrl+U)" MinWidth="86" />
+                    <Button Content="{Binding PauseButtonText}" Command="{Binding TogglePauseCommand}"
+                            ToolTip.Tip="Pause or resume live polling (Ctrl+P)" />
                     <Button Content="Mini HUD" Command="{Binding ToggleCompactModeCommand}"
-                            ToolTip.Tip="Compact always-on-top monitor showing only the essentials" />
-                    <Button Classes="primary" Content="Refresh now" Command="{Binding RefreshCommand}" />
+                            ToolTip.Tip="Compact always-on-top monitor showing only the essentials (Ctrl+M)" />
+                    <Button Classes="primary" Content="Refresh now" Command="{Binding RefreshCommand}"
+                            ToolTip.Tip="Refresh all providers now (F5)" />
                 </StackPanel>
             </Grid>
         </Border>
 
-        <!-- Main Shell: Left Navigation Rail + Workspace -->
-        <Grid Grid.Row="1" IsVisible="{Binding IsFullMode}" ColumnDefinitions="222,*">
+        <!-- Main Shell: Translucent Navigation Rail + Workspace -->
+        <Grid Grid.Row="1" IsVisible="{Binding IsFullMode}" ColumnDefinitions="244,*">
 
-            <!-- Left Navigation Sidebar -->
-            <Border Grid.Column="0" Background="{DynamicResource SidebarBackgroundBrush}"
-                    BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,1,0"
-                    Padding="10,12">
-                <Grid RowDefinitions="*,Auto" RowSpacing="10">
-                    <ListBox Grid.Row="0" Classes="navRail"
+            <!-- Left Navigation Sidebar: glass gradient over the ambient backdrop -->
+            <Border Grid.Column="0" Background="{DynamicResource SidebarGlassBrush}"
+                    BorderBrush="{DynamicResource SidebarBorderBrush}" BorderThickness="0,0,1,0"
+                    Padding="12,12,12,10" BoxShadow="8 0 26 0 #14000000">
+                <Grid RowDefinitions="Auto,*,Auto" RowSpacing="6">
+                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="5,0,5,2">
+                        <StackPanel Spacing="0">
+                            <TextBlock Classes="sectionHeader" Text="WORKSPACE" />
+                            <TextBlock Text="Live telemetry pages" FontSize="10" Classes="muted" />
+                        </StackPanel>
+                        <Border Grid.Column="1" Background="{DynamicResource AccentSoftBrush}" BorderBrush="{DynamicResource AccentBorderBrush}"
+                                BorderThickness="1" CornerRadius="9" Padding="8,3" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding SelectedNavTitle}" FontSize="9.5" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource AccentTextBrush}" />
+                        </Border>
+                    </Grid>
+
+                    <ListBox Grid.Row="1" Classes="navRail"
                              ItemsSource="{Binding NavSections}"
                              SelectedIndex="{Binding SelectedNavIndex, Mode=TwoWay}"
                              Background="Transparent" BorderThickness="0"
@@ -62,36 +90,48 @@
                              ScrollViewer.VerticalScrollBarVisibility="Auto">
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:NavSectionItem">
-                                <StackPanel Spacing="1">
-                                    <TextBlock Text="{Binding Title}" Classes="navTitle" FontSize="12.5" />
-                                    <TextBlock Text="{Binding Subtitle}" Classes="navSubtitle" FontSize="9.5" TextTrimming="CharacterEllipsis" />
-                                </StackPanel>
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                    <Border Classes="navIconBox" Width="26" Height="26" CornerRadius="8" BorderThickness="1" VerticalAlignment="Center">
+                                        <Path Classes="navIcon" Data="{Binding IconGeometry}" StrokeThickness="1.6"
+                                              StrokeLineCap="Round" StrokeJoin="Round" Stretch="Uniform"
+                                              Width="13.5" Height="13.5" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Spacing="0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Title}" Classes="navTitle" FontSize="12" />
+                                        <TextBlock Text="{Binding Subtitle}" Classes="navSubtitle" FontSize="9" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </Grid>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
 
-                    <Border Grid.Row="1" Classes="subcard" Padding="10">
-                        <StackPanel Spacing="7">
-                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="7">
-                                <Ellipse Width="8" Height="8" Fill="{Binding StatusBrush}" VerticalAlignment="Top" Margin="0,4,0,0" />
+                    <Border Grid.Row="2" Background="{DynamicResource SidebarCardBrush}" BorderBrush="{DynamicResource SidebarCardBorderBrush}"
+                            BorderThickness="1" CornerRadius="14" Padding="11,8" BoxShadow="0 6 18 0 #12000000">
+                        <StackPanel Spacing="5">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                <Border Width="24" Height="24" CornerRadius="8" Background="{DynamicResource AccentSoftBrush}"
+                                        BorderBrush="{DynamicResource AccentBorderBrush}" BorderThickness="1" VerticalAlignment="Top">
+                                    <Ellipse Width="8" Height="8" Fill="{Binding StatusBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
                                 <StackPanel Grid.Column="1" Spacing="0">
                                     <TextBlock Text="{Binding StatusText}" FontSize="11" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                    <TextBlock Text="{Binding StatusDetailText}" Classes="muted" FontSize="10" TextWrapping="Wrap"
+                                    <TextBlock Text="{Binding StatusDetailText}" Classes="muted" FontSize="9.5" TextWrapping="Wrap"
                                                IsVisible="{Binding StatusDetailText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                 </StackPanel>
                             </Grid>
-                            <Border Height="1" Background="#243044" />
+                            <Border Height="1" Background="{DynamicResource CardBorderBrush}" />
                             <Grid ColumnDefinitions="*,*,*" ColumnSpacing="4">
                                 <StackPanel Spacing="0">
-                                    <TextBlock Classes="mono" Text="{Binding LiveSensorCountText}" FontSize="13" FontWeight="SemiBold" Foreground="#22D3EE" />
+                                    <TextBlock Classes="mono" Text="{Binding LiveSensorCountText}" FontSize="14" FontWeight="Bold"
+                                               Foreground="{DynamicResource AccentTextBrush}" />
                                     <TextBlock Text="Live" Classes="muted" FontSize="9" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Spacing="0">
-                                    <TextBlock Classes="mono" Text="{Binding UnavailableSensorCountText}" FontSize="13" FontWeight="SemiBold" />
+                                    <TextBlock Classes="mono" Text="{Binding UnavailableSensorCountText}" FontSize="14" FontWeight="Bold" />
                                     <TextBlock Text="Unavailable" Classes="muted" FontSize="9" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="2" Spacing="0">
-                                    <TextBlock Classes="mono" Text="{Binding CheckSensorCountText}" FontSize="13" FontWeight="SemiBold" Foreground="{Binding CheckSensorCountBrush}" />
+                                    <TextBlock Classes="mono" Text="{Binding CheckSensorCountText}" FontSize="14" FontWeight="Bold" Foreground="{Binding CheckSensorCountBrush}" />
                                     <TextBlock Text="Check" Classes="muted" FontSize="9" />
                                 </StackPanel>
                             </Grid>
@@ -114,7 +154,8 @@
                                     <StackPanel Spacing="1">
                                         <TextBlock Classes="sectionHeader" Text="AT A GLANCE · LIVE" />
                                         <TextBlock Text="Key readings at a glance" FontSize="15" FontWeight="SemiBold" />
-                                        <TextBlock Classes="muted" FontSize="11" Text="The few things that matter most: temperature, load, clock, power and memory. Missing values stay muted; hover any tile for source and status." />
+                                        <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap"
+                                                   Text="Temperature, load, clock, power and memory in one view. Missing values stay muted — hover any tile for its source and status." />
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                                         <Button Content="Mini HUD" Command="{Binding ToggleCompactModeCommand}"
@@ -274,8 +315,8 @@
                                         <TextBlock Classes="sectionHeader" Text="PROCESSOR &amp; PER-CORE TELEMETRY" />
                                         <TextBlock Text="{Binding CpuBrandTitle}" FontSize="18" FontWeight="SemiBold" />
                                     </StackPanel>
-                                    <Border Grid.Column="1" Background="#11313D" BorderBrush="#22D3EE" BorderThickness="1" CornerRadius="6" Padding="10,4" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding CpuArchitectureBadge}" Foreground="#22D3EE" FontWeight="SemiBold" FontSize="11" />
+                                    <Border Grid.Column="1" Background="{DynamicResource AccentSoftBrush}" BorderBrush="{DynamicResource AccentBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="10,4" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding CpuArchitectureBadge}" Foreground="{DynamicResource AccentTextBrush}" FontWeight="SemiBold" FontSize="11" />
                                     </Border>
                                 </Grid>
 
@@ -302,7 +343,7 @@
                                             ToolTip.Tip="System thermal zone — a live firmware-level system temperature, not per-core CPU die temperature.">
                                         <StackPanel Spacing="2">
                                             <TextBlock Classes="muted" FontSize="9.5" Text="SYSTEM ZONE TEMP" />
-                                            <TextBlock Classes="mono" Text="{Binding CpuThermalZoneText}" FontSize="12.5" FontWeight="SemiBold" Foreground="#22D3EE" />
+                                            <TextBlock Classes="mono" Text="{Binding CpuThermalZoneText}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}" />
                                         </StackPanel>
                                     </Border>
                                     <Border Grid.Column="4" Classes="subcard" Padding="9,7">
@@ -328,10 +369,10 @@
                         </Border>
 
                         <!-- Honest Explanation & Administrator Access Banner -->
-                        <Border IsVisible="{Binding ShowCpuAccessBanner}" Background="#241D11" BorderBrush="#92400E" BorderThickness="1" CornerRadius="8" Padding="14">
+                        <Border IsVisible="{Binding ShowCpuAccessBanner}" Background="{DynamicResource NoticeBackgroundBrush}" BorderBrush="{DynamicResource NoticeBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="14">
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="Why are detailed CPU temperatures and package power unavailable?" FontWeight="SemiBold" Foreground="#FCD34D" FontSize="13" />
+                                    <TextBlock Text="Why are detailed CPU temperatures and package power unavailable?" FontWeight="SemiBold" Foreground="{DynamicResource NoticeTitleBrush}" FontSize="13" />
                                     <TextBlock Text="{Binding CpuAccessBannerText}"
                                                FontSize="11" TextWrapping="Wrap" />
                                 </StackPanel>
@@ -368,7 +409,7 @@
                                     <ItemsControl ItemsSource="{Binding CpuCores}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="vm:CpuCoreRowViewModel">
-                                                <Border Background="#18202C" BorderBrush="#243042" BorderThickness="1" CornerRadius="6" Padding="8,7" Margin="0,2"
+                                                <Border Background="{DynamicResource SubCardBackgroundBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,7" Margin="0,2"
                                                         ToolTip.Tip="{Binding TooltipText}">
                                                     <Grid ColumnDefinitions="86,62,62,100,92,56,56,108,*" ColumnSpacing="8">
                                                         <TextBlock Text="{Binding CoreLabel}" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center" />
@@ -387,7 +428,7 @@
                                                         <TextBlock Grid.Column="6" Classes="mono muted" Text="{Binding MaxTempText}" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Center" />
 
                                                         <StackPanel Grid.Column="7" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                                            <TextBlock Classes="mono" Text="{Binding ClockText}" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Right" Foreground="#22D3EE" />
+                                                            <TextBlock Classes="mono" Text="{Binding ClockText}" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Right" Foreground="{DynamicResource AccentTextBrush}" />
                                                             <TextBlock Text="{Binding ClockSourceText}" Classes="muted" FontSize="9" HorizontalAlignment="Right" />
                                                         </StackPanel>
 
@@ -441,7 +482,7 @@
                                                     <Border Classes="subcard" Width="210" Margin="0,0,8,8">
                                                         <StackPanel Spacing="2">
                                                             <TextBlock Text="{Binding Title}" Classes="muted" FontSize="10" FontWeight="Bold" />
-                                                            <TextBlock Classes="mono" Text="{Binding SizeText}" FontSize="16" FontWeight="SemiBold" Foreground="#22D3EE" />
+                                                            <TextBlock Classes="mono" Text="{Binding SizeText}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}" />
                                                             <TextBlock Text="{Binding DetailText}" Classes="muted" FontSize="10" />
                                                         </StackPanel>
                                                     </Border>
@@ -464,7 +505,7 @@
                                             </ItemsControl.ItemsPanel>
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
-                                                    <Border Background="#18202C" BorderBrush="#2A3548" BorderThickness="1" CornerRadius="4" Padding="7,3" Margin="0,0,5,5">
+                                                    <Border Background="{DynamicResource SubCardBackgroundBrush}" BorderBrush="{DynamicResource SubCardBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="7,3" Margin="0,0,5,5">
                                                         <TextBlock Classes="mono" Text="{Binding}" FontSize="10" FontWeight="SemiBold" />
                                                     </Border>
                                                 </DataTemplate>
@@ -555,7 +596,7 @@
                                     <Grid ColumnDefinitions="*,Auto">
                                         <TextBlock Classes="sectionHeader" Text="PHYSICAL MEMORY (OS REPORTED)" VerticalAlignment="Center" />
                                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
-                                            <TextBlock Classes="mono" Text="{Binding MemoryLoadText}" FontSize="16" FontWeight="Bold" Foreground="#22D3EE" />
+                                            <TextBlock Classes="mono" Text="{Binding MemoryLoadText}" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}" />
                                             <TextBlock Classes="muted" Text="in use" FontSize="10" VerticalAlignment="Bottom" Margin="0,0,0,3" />
                                         </StackPanel>
                                     </Grid>
@@ -576,7 +617,7 @@
                                         <Border Grid.Column="2" Classes="metricTile">
                                             <StackPanel>
                                                 <TextBlock Text="AVAILABLE" Classes="muted" FontSize="9" />
-                                                <TextBlock Classes="mono" Text="{Binding MemoryAvailableText}" FontSize="14" FontWeight="SemiBold" Foreground="#22D3EE" />
+                                                <TextBlock Classes="mono" Text="{Binding MemoryAvailableText}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}" />
                                             </StackPanel>
                                         </Border>
                                     </Grid>
@@ -600,7 +641,7 @@
                                         <Border Grid.Column="1" Classes="metricTile">
                                             <StackPanel>
                                                 <TextBlock Text="MEMORY BUS" Classes="muted" FontSize="9" />
-                                                <TextBlock Classes="mono" Text="{Binding MemoryPhysicalClockSummary}" FontSize="12" FontWeight="SemiBold" Foreground="#22D3EE" TextWrapping="Wrap" />
+                                                <TextBlock Classes="mono" Text="{Binding MemoryPhysicalClockSummary}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}" TextWrapping="Wrap" />
                                             </StackPanel>
                                         </Border>
                                     </Grid>
@@ -625,7 +666,7 @@
                                                     <StackPanel Grid.Column="1">
                                                         <TextBlock Text="CAPACITY / TYPE" Classes="muted" FontSize="9" />
                                                         <TextBlock Text="{Binding Capacity}" FontWeight="SemiBold" />
-                                                        <TextBlock Text="{Binding Generation}" Foreground="#22D3EE" FontSize="11" FontWeight="Bold" />
+                                                        <TextBlock Text="{Binding Generation}" Foreground="{DynamicResource AccentTextBrush}" FontSize="11" FontWeight="Bold" />
                                                     </StackPanel>
                                                     <StackPanel Grid.Column="2">
                                                         <TextBlock Text="RATED / CONFIGURED" Classes="muted" FontSize="9" />
@@ -682,8 +723,8 @@
                                                     <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" />
                                                     <TextBlock Text="{Binding DriverInfo}" Classes="muted" FontSize="11" />
                                                 </StackPanel>
-                                                <Border Grid.Column="1" Background="#11313D" BorderBrush="#22D3EE" BorderThickness="1" CornerRadius="4" Padding="8,3" VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding CategoryTag}" Foreground="#22D3EE" FontSize="10" FontWeight="Bold" />
+                                                <Border Grid.Column="1" Background="{DynamicResource AccentSoftBrush}" BorderBrush="{DynamicResource AccentBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="8,3" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding CategoryTag}" Foreground="{DynamicResource AccentTextBrush}" FontSize="10" FontWeight="Bold" />
                                                 </Border>
                                             </Grid>
                                         </Border>
@@ -711,7 +752,7 @@
                                                 <Border Grid.Column="3" Classes="subcard">
                                                     <StackPanel>
                                                         <TextBlock Text="CORE CLOCK" Classes="muted" FontSize="9" />
-                                                        <TextBlock Classes="mono" Text="{Binding CoreClockText}" FontSize="14" FontWeight="SemiBold" Foreground="#22D3EE" />
+                                                        <TextBlock Classes="mono" Text="{Binding CoreClockText}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}" />
                                                     </StackPanel>
                                                 </Border>
                                                 <Border Grid.Column="4" Classes="subcard">
@@ -844,13 +885,13 @@
                                 <Border Classes="cpuzHeader">
                                     <Grid ColumnDefinitions="*,Auto">
                                         <TextBlock Text="BATTERY TELEMETRY &amp; WEAR" FontSize="11" FontWeight="Bold" LetterSpacing="0.6" />
-                                        <TextBlock Grid.Column="1" Text="{Binding Status}" Foreground="#22D3EE" FontSize="11" FontWeight="SemiBold" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Status}" Foreground="{DynamicResource AccentTextBrush}" FontSize="11" FontWeight="SemiBold" />
                                     </Grid>
                                 </Border>
                                 <StackPanel Margin="14" Spacing="10">
                                     <Grid ColumnDefinitions="*,Auto">
                                         <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" />
-                                        <TextBlock Grid.Column="1" Classes="mono" Text="{Binding ChargeText}" FontSize="16" FontWeight="Bold" Foreground="#22D3EE" />
+                                        <TextBlock Grid.Column="1" Classes="mono" Text="{Binding ChargeText}" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}" />
                                     </Grid>
                                     <controls:MeterBar Value="{Binding ChargePercent}" />
                                     <Grid ColumnDefinitions="*,*,*,*,*,*" ColumnSpacing="8">
@@ -875,7 +916,7 @@
                                         <Border Grid.Column="3" Classes="subcard">
                                             <StackPanel>
                                                 <TextBlock Text="WEAR" Classes="muted" FontSize="9" />
-                                                <TextBlock Classes="mono" Text="{Binding WearText}" FontWeight="SemiBold" Foreground="#F59E0B" />
+                                                <TextBlock Classes="mono" Text="{Binding WearText}" FontWeight="SemiBold" Foreground="{DynamicResource WarningTextBrush}" />
                                             </StackPanel>
                                         </Border>
                                         <Border Grid.Column="4" Classes="subcard">
@@ -1021,26 +1062,26 @@
                             <TextBlock Text="Evidence-based diagnostics" FontSize="16" FontWeight="SemiBold" />
                             <TextBlock Classes="muted" FontSize="11" Text="{Binding DiagnosticsSummary}" />
                             <TextBlock Classes="muted" FontSize="10" TextWrapping="Wrap"
-                                       Text="Rule-based findings with evidence and confidence. A finding is not a hardware-failure claim, and no universal thermal thresholds are assumed." />
+                                       Text="Rule-based findings with evidence and confidence. A finding is not a hardware-failure claim; thermal, wear and load thresholds are configurable in Settings." />
                         </StackPanel>
 
                         <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
                             <Border Classes="metricTile" Padding="12,9">
                                 <StackPanel>
                                     <TextBlock Text="CRITICAL" Classes="muted" FontSize="9" />
-                                    <TextBlock Classes="mono" Text="{Binding DiagnosticCriticalCount}" FontSize="18" FontWeight="Bold" Foreground="#F87171" />
+                                    <TextBlock Classes="mono" Text="{Binding DiagnosticCriticalCount}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource DangerTextBrush}" />
                                 </StackPanel>
                             </Border>
                             <Border Grid.Column="1" Classes="metricTile" Padding="12,9">
                                 <StackPanel>
                                     <TextBlock Text="WARNING" Classes="muted" FontSize="9" />
-                                    <TextBlock Classes="mono" Text="{Binding DiagnosticWarningCount}" FontSize="18" FontWeight="Bold" Foreground="#FBBF24" />
+                                    <TextBlock Classes="mono" Text="{Binding DiagnosticWarningCount}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource WarningTextBrush}" />
                                 </StackPanel>
                             </Border>
                             <Border Grid.Column="2" Classes="metricTile" Padding="12,9">
                                 <StackPanel>
                                     <TextBlock Text="INFO" Classes="muted" FontSize="9" />
-                                    <TextBlock Classes="mono" Text="{Binding DiagnosticInfoCount}" FontSize="18" FontWeight="Bold" Foreground="#22D3EE" />
+                                    <TextBlock Classes="mono" Text="{Binding DiagnosticInfoCount}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}" />
                                 </StackPanel>
                             </Border>
                         </Grid>
@@ -1089,10 +1130,13 @@
                             <TextBlock Classes="muted" FontSize="11" Text="{Binding HistoryStatusText}" TextWrapping="Wrap" />
                             <TextBlock Classes="muted" FontSize="10" Text="Line gaps mean missing samples; unavailable readings are never interpolated or zero-filled." />
                         </StackPanel>
-                        <Button Grid.Column="1" Content="Reload history" Command="{Binding RefreshHistoryCommand}" VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <Button Content="Export CSV" Command="{Binding ExportHistoryCsvCommand}" />
+                            <Button Content="Reload history" Command="{Binding RefreshHistoryCommand}" />
+                        </StackPanel>
                     </Grid>
 
-                    <Grid Grid.Row="1" ColumnDefinitions="340,200,*" ColumnSpacing="10" Margin="0,0,16,0">
+                    <Grid Grid.Row="1" ColumnDefinitions="260,160,260,*" ColumnSpacing="10" Margin="0,0,16,0">
                         <ComboBox ItemsSource="{Binding HistorySensors}"
                                   SelectedItem="{Binding SelectedHistorySensor, Mode=TwoWay}"
                                   HorizontalAlignment="Stretch">
@@ -1108,7 +1152,19 @@
                         <ComboBox Grid.Column="1" ItemsSource="{Binding HistoryRanges}"
                                   SelectedItem="{Binding SelectedHistoryRange, Mode=TwoWay}"
                                   HorizontalAlignment="Stretch" MinHeight="44" VerticalContentAlignment="Center" />
-                        <TextBlock Grid.Column="2" Classes="mono muted" Text="{Binding HistoryDatabasePath}" FontSize="10"
+                        <ComboBox Grid.Column="2" ItemsSource="{Binding HistoryCompareOptions}"
+                                  SelectedItem="{Binding SelectedHistoryCompare, Mode=TwoWay}"
+                                  HorizontalAlignment="Stretch" MinHeight="44" VerticalContentAlignment="Center">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:HistoryCompareOptionViewModel">
+                                    <StackPanel Spacing="1">
+                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="10" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <TextBlock Grid.Column="3" Classes="mono muted" Text="{Binding HistoryDatabasePath}" FontSize="10"
                                    VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                     </Grid>
 
@@ -1129,7 +1185,7 @@
                         <Border Grid.Column="2" Classes="subcard">
                             <StackPanel>
                                 <TextBlock Text="AVERAGE" Classes="muted" FontSize="10" />
-                                <TextBlock Classes="mono" Text="{Binding HistoryAvgStatText}" FontSize="16" FontWeight="SemiBold" Foreground="#22D3EE" />
+                                <TextBlock Classes="mono" Text="{Binding HistoryAvgStatText}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}" />
                             </StackPanel>
                         </Border>
                         <Border Grid.Column="3" Classes="subcard">
@@ -1142,6 +1198,22 @@
 
                     <ScrollViewer Grid.Row="3" HorizontalScrollBarVisibility="Disabled">
                         <StackPanel Spacing="10" Margin="0,0,16,12">
+                            <Border Classes="card">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="Session &amp; database summary" FontWeight="SemiBold" FontSize="12" />
+                                        <TextBlock Classes="muted" FontSize="11" Text="{Binding HistoryOverviewText}" TextWrapping="Wrap" />
+                                        <TextBlock Classes="mono muted" FontSize="10" Text="{Binding HistoryMaintenanceStatusText}" TextWrapping="Wrap"
+                                                   IsVisible="{Binding HistoryMaintenanceStatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                        <Button Content="Backup database" Command="{Binding BackupHistoryCommand}" />
+                                        <Button Content="Restore backup" Command="{Binding RestoreHistoryCommand}" />
+                                        <Button Content="Open backups" Command="{Binding OpenHistoryBackupsFolderCommand}" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
                             <Border Classes="card" Height="290">
                                 <Grid ColumnDefinitions="72,*" RowDefinitions="*,Auto" RowSpacing="6" ColumnSpacing="8">
                                     <!-- Y Axis Scale -->
@@ -1154,12 +1226,14 @@
                                     <!-- Chart Plot Area with Subtle Gridlines -->
                                     <Grid Grid.Row="0" Grid.Column="1">
                                         <Grid RowDefinitions="*,*,*">
-                                            <Border Grid.Row="0" BorderBrush="#1F2837" BorderThickness="0,1,0,0" />
-                                            <Border Grid.Row="1" BorderBrush="#1F2837" BorderThickness="0,1,0,0" />
-                                            <Border Grid.Row="2" BorderBrush="#1F2837" BorderThickness="0,1,0,1" />
+                                            <Border Grid.Row="0" BorderBrush="{DynamicResource ChartGridBrush}" BorderThickness="0,1,0,0" />
+                                            <Border Grid.Row="1" BorderBrush="{DynamicResource ChartGridBrush}" BorderThickness="0,1,0,0" />
+                                            <Border Grid.Row="2" BorderBrush="{DynamicResource ChartGridBrush}" BorderThickness="0,1,0,1" />
                                         </Grid>
-                                        <Path Data="{Binding ChartArea}" Fill="#2422D3EE" Stretch="Fill" />
-                                        <Path Data="{Binding ChartLine}" Stroke="#22D3EE" StrokeThickness="2" Stretch="Fill" />
+                                        <Path Data="{Binding ChartArea}" Fill="{DynamicResource ChartAreaBrush}" Stretch="Fill" />
+                                        <Path Data="{Binding ChartCompareArea}" Fill="{DynamicResource ChartCompareAreaBrush}" Stretch="Fill" IsVisible="{Binding HasCompareHistorySamples}" />
+                                        <Path Data="{Binding ChartCompareLine}" Stroke="{DynamicResource ChartCompareLineBrush}" StrokeThickness="2" Stretch="Fill" IsVisible="{Binding HasCompareHistorySamples}" />
+                                        <Path Data="{Binding ChartLine}" Stroke="{DynamicResource ChartLineBrush}" StrokeThickness="2" Stretch="Fill" />
                                         <TextBlock Text="{Binding HistoryStatusText}" Classes="muted"
                                                    HorizontalAlignment="Center" VerticalAlignment="Center"
                                                    TextWrapping="Wrap" MaxWidth="560" TextAlignment="Center"
@@ -1173,6 +1247,9 @@
                                     </Grid>
                                 </Grid>
                             </Border>
+
+                            <TextBlock Classes="muted" FontSize="11" Text="{Binding HistoryCompareText}" TextWrapping="Wrap"
+                                       IsVisible="{Binding HistoryCompareText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
                             <Border Classes="card">
                                 <Grid RowDefinitions="Auto,145" RowSpacing="6">
@@ -1273,6 +1350,27 @@
                 <ScrollViewer IsVisible="{Binding IsSettingsPage}" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Spacing="12" Margin="0,0,16,14">
                         <Border Classes="card">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                                <StackPanel Spacing="12">
+                                    <StackPanel Spacing="1">
+                                        <TextBlock Text="Appearance" FontSize="15" FontWeight="SemiBold" />
+                                        <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap"
+                                                   Text="Switch between the deep dark console and a bright light workspace. Your choice is saved to settings and applied instantly." />
+                                    </StackPanel>
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Classes="muted" FontSize="11" Text="Interface theme" />
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <Button Classes="option" Classes.active="{Binding IsDarkThemeSelected}" Content="Dark" Command="{Binding SetThemeCommand}" CommandParameter="Dark" />
+                                            <Button Classes="option" Classes.active="{Binding IsLightThemeSelected}" Content="Light" Command="{Binding SetThemeCommand}" CommandParameter="Light" />
+                                        </StackPanel>
+                                        <TextBlock Classes="muted" FontSize="10" Text="{Binding ThemeModeStatusText}" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <controls:HeroArtwork Grid.Column="1" Width="190" Height="104" VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+
+                        <Border Classes="card">
                             <StackPanel Spacing="12">
                                 <StackPanel Spacing="1">
                                     <TextBlock Text="Units &amp; Polling" FontSize="15" FontWeight="SemiBold" />
@@ -1332,6 +1430,114 @@
                         </Border>
 
                         <Border Classes="card">
+                            <StackPanel Spacing="12">
+                                <StackPanel Spacing="1">
+                                    <TextBlock Text="Diagnostic Thresholds" FontSize="15" FontWeight="SemiBold" />
+                                    <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap"
+                                               Text="Advisory warning levels for thermal, memory, storage and core-load findings. These do not change hardware behavior." />
+                                </StackPanel>
+
+                                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="20" RowSpacing="10">
+                                    <StackPanel Spacing="5">
+                                        <TextBlock Classes="muted" FontSize="11" Text="CPU temperature warning" />
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <Button Classes="option" Classes.active="{Binding IsCpuTemp85Selected}" Content="85 °C" Command="{Binding SetDiagnosticThresholdCommand}" CommandParameter="cpu:85" />
+                                            <Button Classes="option" Classes.active="{Binding IsCpuTemp90Selected}" Content="90 °C" Command="{Binding SetDiagnosticThresholdCommand}" CommandParameter="cpu:90" />
+                                            <Button Classes="option" Classes.active="{Binding IsCpuTemp95Selected}" Content="95 °C" Command="{Binding SetDiagnosticThresholdCommand}" CommandParameter="cpu:95" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Spacing="5">
+                                        <TextBlock Classes="muted" FontSize="11" Text="GPU temperature warning" />
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <Button Classes="option" Classes.active="{Binding IsGpuTemp80Selected}" Content="80 °C" Command="{Binding SetDiagnosticThresholdCommand}" CommandParameter="gpu:80" />
+                                            <Button Classes="option" Classes.active="{Binding IsGpuTemp85Selected}" Content="85 °C" Command="{Binding SetDiagnosticThresholdCommand}" CommandParameter="gpu:85" />
+                                            <Button Classes="option" Classes.active="{Binding IsGpuTemp90Selected}" Content="90 °C" Command="{Binding SetDiagnosticThresholdCommand}" CommandParameter="gpu:90" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="1" Spacing="5">
+                                        <TextBlock Classes="muted" FontSize="11" Text="Memory load warning" />
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <Button Classes="option" Classes.active="{Binding IsMemoryLoad80Selected}" Content="80 %" Command="{Binding SetDiagnosticThresholdCommand}" CommandParameter="memory:80" />
+                                            <Button Classes="option" Classes.active="{Binding IsMemoryLoad90Selected}" Content="90 %" Command="{Binding SetDiagnosticThresholdCommand}" CommandParameter="memory:90" />
+                                            <Button Classes="option" Classes.active="{Binding IsMemoryLoad95Selected}" Content="95 %" Command="{Binding SetDiagnosticThresholdCommand}" CommandParameter="memory:95" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="1" Grid.Column="1" Spacing="5">
+                                        <TextBlock Classes="muted" FontSize="11" Text="Storage temperature warning" />
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <Button Classes="option" Classes.active="{Binding IsStorageTemp60Selected}" Content="60 °C" Command="{Binding SetDiagnosticThresholdCommand}" CommandParameter="storage-temp:60" />
+                                            <Button Classes="option" Classes.active="{Binding IsStorageTemp70Selected}" Content="70 °C" Command="{Binding SetDiagnosticThresholdCommand}" CommandParameter="storage-temp:70" />
+                                            <Button Classes="option" Classes.active="{Binding IsStorageTemp80Selected}" Content="80 °C" Command="{Binding SetDiagnosticThresholdCommand}" CommandParameter="storage-temp:80" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="2" Spacing="5">
+                                        <TextBlock Classes="muted" FontSize="11" Text="Storage wear warning" />
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <Button Classes="option" Classes.active="{Binding IsStorageWear70Selected}" Content="70 %" Command="{Binding SetDiagnosticThresholdCommand}" CommandParameter="storage-wear:70" />
+                                            <Button Classes="option" Classes.active="{Binding IsStorageWear80Selected}" Content="80 %" Command="{Binding SetDiagnosticThresholdCommand}" CommandParameter="storage-wear:80" />
+                                            <Button Classes="option" Classes.active="{Binding IsStorageWear90Selected}" Content="90 %" Command="{Binding SetDiagnosticThresholdCommand}" CommandParameter="storage-wear:90" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="2" Grid.Column="1" Spacing="5">
+                                        <TextBlock Classes="muted" FontSize="11" Text="CPU core load imbalance warning" />
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <Button Classes="option" Classes.active="{Binding IsCoreImbalance30Selected}" Content="30 pts" Command="{Binding SetDiagnosticThresholdCommand}" CommandParameter="imbalance:30" />
+                                            <Button Classes="option" Classes.active="{Binding IsCoreImbalance50Selected}" Content="50 pts" Command="{Binding SetDiagnosticThresholdCommand}" CommandParameter="imbalance:50" />
+                                            <Button Classes="option" Classes.active="{Binding IsCoreImbalance70Selected}" Content="70 pts" Command="{Binding SetDiagnosticThresholdCommand}" CommandParameter="imbalance:70" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Classes="card">
+                            <StackPanel Spacing="10">
+                                <StackPanel Spacing="1">
+                                    <TextBlock Text="Updates" FontSize="15" FontWeight="SemiBold" />
+                                    <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap"
+                                               Text="Check the official release feed for a newer version. Nothing is downloaded or installed automatically." />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Button Content="Check for updates" Command="{Binding CheckForUpdatesCommand}" IsEnabled="{Binding !IsCheckingUpdates}" />
+                                    <Button Classes="primary" Content="Open download page" Command="{Binding OpenUpdateDownloadCommand}" IsVisible="{Binding HasAvailableUpdate}" />
+                                </StackPanel>
+                                <TextBlock FontSize="12" Text="{Binding UpdateStatusText}" TextWrapping="Wrap" />
+                                <Border Classes="subcard" IsVisible="{Binding HasAvailableUpdate}">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="{Binding AvailableUpdateTitle}" FontWeight="SemiBold" />
+                                        <TextBlock Classes="muted" FontSize="11" Text="{Binding AvailableUpdateNotes}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Classes="card">
+                            <StackPanel Spacing="12">
+                                <StackPanel Spacing="1">
+                                    <TextBlock Text="System Tray" FontSize="15" FontWeight="SemiBold" />
+                                    <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap"
+                                               Text="Keep monitoring in the background and restore from the tray icon. The tray tooltip shows live CPU temperature and load." />
+                                </StackPanel>
+
+                                <StackPanel Spacing="6">
+                                    <TextBlock Classes="muted" FontSize="11" Text="When closing the window" />
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <Button Classes="option" Classes.active="{Binding IsMinimizeToTrayOnSelected}" Content="Keep running in tray" Command="{Binding SetMinimizeToTrayCommand}" CommandParameter="on" />
+                                        <Button Classes="option" Classes.active="{Binding IsMinimizeToTrayOffSelected}" Content="Exit app" Command="{Binding SetMinimizeToTrayCommand}" CommandParameter="off" />
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <StackPanel Spacing="6">
+                                    <TextBlock Classes="muted" FontSize="11" Text="On launch" />
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <Button Classes="option" Classes.active="{Binding IsStartMinimizedSelected}" Content="Start in tray" Command="{Binding SetStartMinimizedCommand}" CommandParameter="on" />
+                                        <Button Classes="option" Classes.active="{Binding IsStartMinimizedOffSelected}" Content="Show window" Command="{Binding SetStartMinimizedCommand}" CommandParameter="off" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Classes="card">
                             <StackPanel Spacing="10">
                                 <TextBlock Text="Administrator Access" FontSize="15" FontWeight="SemiBold" />
                                 <TextBlock Text="{Binding AccessStatusText}" FontSize="11" TextWrapping="Wrap" />
@@ -1340,7 +1546,7 @@
                                             IsVisible="{Binding ShowElevationAction}" />
                                     <Button Content="Re-check hardware access" Command="{Binding ReinitializeProvidersCommand}" />
                                 </StackPanel>
-                                <TextBlock Text="{Binding ElevationStatusText}" Foreground="#22D3EE" FontSize="11" TextWrapping="Wrap"
+                                <TextBlock Text="{Binding ElevationStatusText}" Foreground="{DynamicResource AccentTextBrush}" FontSize="11" TextWrapping="Wrap"
                                            IsVisible="{Binding ElevationStatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                             </StackPanel>
                         </Border>
@@ -1357,6 +1563,8 @@
                                 <TextBlock Classes="mono" Text="{Binding AppVersionText, StringFormat='Version: {0}'}" FontSize="11" />
                                 <TextBlock Classes="mono muted" Text="{Binding SettingsPathText, StringFormat='Settings: {0}'}" FontSize="10" TextWrapping="Wrap" />
                                 <TextBlock Classes="mono muted" Text="{Binding ReportsDirectoryText, StringFormat='Reports: {0}'}" FontSize="10" TextWrapping="Wrap" />
+                                <TextBlock Classes="muted" FontSize="10" TextWrapping="Wrap"
+                                           Text="Shortcuts: Ctrl+1–0 pages · Ctrl+M Mini HUD · Ctrl+P pause · Ctrl+U units · Ctrl+T theme · F5 refresh · Esc restore HUD" />
                                 <TextBlock Classes="muted" FontSize="10" Text="Local-first, read-only architecture. No telemetry, no overclocking, no BIOS writes. Third-party components are credited in THIRD-PARTY-NOTICES.md." Margin="0,4,0,0" TextWrapping="Wrap" />
                             </StackPanel>
                         </Border>
@@ -1367,7 +1575,8 @@
 
         <!-- Compact Mini HUD (always-on-top quick monitor) -->
         <Border Grid.RowSpan="2" IsVisible="{Binding IsCompactMode}"
-                Background="{DynamicResource AppBackgroundBrush}"
+                Background="{DynamicResource WindowBackdropBrush}"
+                BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1"
                 Padding="12,10" PointerPressed="CompactHost_PointerPressed">
             <Grid RowDefinitions="Auto,Auto,*" RowSpacing="8">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
@@ -1419,22 +1628,26 @@
         </Border>
 
         <!-- Startup Administrator Consent -->
-        <Border Grid.RowSpan="2" IsVisible="{Binding ShowAdminPrompt}" Background="#D90B0F14" Padding="20">
-            <Border Width="520" HorizontalAlignment="Center" VerticalAlignment="Center"
-                    Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource CardBorderBrush}"
-                    BorderThickness="1" CornerRadius="12" Padding="22">
-                <StackPanel Spacing="12">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <Border CornerRadius="8" ClipToBounds="True" Width="38" Height="38" VerticalAlignment="Center">
+        <Border Grid.RowSpan="2" IsVisible="{Binding ShowAdminPrompt}" Background="{DynamicResource ScrimBrush}" Padding="20">
+            <Border Width="540" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource AccentBorderBrush}"
+                    BorderThickness="1" CornerRadius="18" Padding="24" BoxShadow="0 24 64 0 #40000000">
+                <StackPanel Spacing="14">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <Border CornerRadius="11" ClipToBounds="True" Width="42" Height="42" VerticalAlignment="Center"
+                                BorderBrush="{DynamicResource AccentBorderBrush}" BorderThickness="1">
                             <Image Source="avares://HardwareMonitor.UI/Assets/dhm-logo.png" Stretch="UniformToFill" />
                         </Border>
-                        <TextBlock Text="Run with administrator access?" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <StackPanel Spacing="1" VerticalAlignment="Center">
+                            <TextBlock Text="Run with administrator access?" FontSize="17" FontWeight="Bold" />
+                            <TextBlock Classes="muted" FontSize="10" Text="{Binding SystemBannerText}" TextTrimming="CharacterEllipsis" MaxWidth="410" />
+                        </StackPanel>
                     </StackPanel>
                     <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
                                Text="Deep Hardware Monitor can show detailed CPU information — per-core temperatures, package power and full clock readings — when it runs as administrator. Windows will ask for your approval before restarting." />
-                    <Border Background="#161F2B" BorderBrush="#273349" BorderThickness="1" CornerRadius="8" Padding="12,10">
+                    <Border Background="{DynamicResource SubCardBackgroundBrush}" BorderBrush="{DynamicResource SubCardBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14,11">
                         <StackPanel Spacing="5">
-                            <TextBlock Text="WITH ADMINISTRATOR ACCESS" Classes="muted" FontSize="9.5" FontWeight="SemiBold" LetterSpacing="0.5" />
+                            <TextBlock Text="WITH ADMINISTRATOR ACCESS" Classes="sectionHeader" />
                             <TextBlock FontSize="11.5" Text="• Per-core CPU temperatures and package power" />
                             <TextBlock FontSize="11.5" Text="• Full clock readings and complete sensor coverage" />
                             <TextBlock FontSize="11.5" Text="• Monitoring stays read-only — no changes to hardware or settings" />

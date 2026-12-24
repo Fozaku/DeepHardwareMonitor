@@ -6,8 +6,7 @@ namespace HardwareMonitor.UI.Controls;
 
 public sealed class MeterBar : Control
 {
-    private static readonly IBrush DefaultBarBrush = new SolidColorBrush(Color.Parse("#22D3EE"));
-    private static readonly IBrush DefaultTrackBrush = new SolidColorBrush(Color.Parse("#243044"));
+    // Fallbacks only; App.axaml supplies theme-aware TrackBrush / BarBrush resources via style.
 
     public static readonly StyledProperty<double> ValueProperty =
         AvaloniaProperty.Register<MeterBar, double>(nameof(Value));
@@ -55,7 +54,7 @@ public sealed class MeterBar : Control
 
         var radius = Math.Min(bounds.Height / 2, bounds.Width / 2);
         var track = new RoundedRect(bounds, radius);
-        var trackBrush = TrackBrush ?? DefaultTrackBrush;
+        var trackBrush = TrackBrush ?? ThemePalette.TrackBrush;
         context.DrawRectangle(trackBrush, null, track);
 
         var percent = double.IsNaN(Value) ? 0 : Math.Clamp(Value, 0, 100);
@@ -67,7 +66,7 @@ public sealed class MeterBar : Control
         var width = bounds.Width * percent / 100.0;
         var fillRadius = Math.Min(radius, width / 2);
         var fill = new Rect(0, 0, width, bounds.Height);
-        var fillBrush = BarBrush ?? DefaultBarBrush;
+        var fillBrush = BarBrush ?? ThemePalette.LiveBrush;
         context.DrawRectangle(fillBrush, null, new RoundedRect(fill, fillRadius));
     }
 }

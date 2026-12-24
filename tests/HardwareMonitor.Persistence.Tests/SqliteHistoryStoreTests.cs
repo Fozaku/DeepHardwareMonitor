@@ -119,6 +119,111 @@ public sealed class SqliteHistoryStoreTests
         }
     }
 
+    [Fact]
+    public async Task GetOverview_ReportsCountsRangeAndDatabaseSize()
+    {
+        var path = NewDatabasePath();
+        try
+        {
+            var store = new SqliteHistoryStore(path);
+            await store.InitializeAsync();
+            await store.RecordAsync(Readings(Start), Start);
+            await store.RecordAsync(Readings(Start.AddSeconds(30), value: 64.5), Start.AddSeconds(30));
+
+            var overview = await store.GetOverviewAsync(Start);
+
+            Assert.Equal(1, overview.SensorCount);
+            Assert.Equal(2, overview.SampleCount);
+            Assert.Equal(Start, overview.OldestSample);
+            Assert.Equal(Start.AddSeconds(30), overview.NewestSample);
+            Assert.True(overview.DatabaseSizeBytes > 0);
+        }
+        finally
+        {
+            Delete(path);
+        }
+    }
+
+    [Fact]
+    public async Task ExportCsv_WritesHeaderAndFilteredRows()
+    {
+        var path = NewDatabasePath();
+        var exportPath = Path.Combine(Path.GetDirectoryName(path)!, "export.csv");
+        try
+        {
+            var store = new SqliteHistoryStore(path);
+            await store.InitializeAsync();
+            await store.RecordAsync(Readings(Start), Start);
+            await store.RecordAsync(Readings(Start.AddSeconds(30), value: 64.5), Start.AddSeconds(30));
+
+            var rows = await store.ExportCsvAsync(exportPath, Start, "test:sensor");
+
+            Assert.Equal(2, rows);
+            var lines = await File.ReadAllLinesAsync(exportPath);
+            Assert.Equal("sensor_id,name,hardware_id,sensor_type,unit,provider,timestamp_utc,value", lines[0]);
+            Assert.Equal(3, lines.Length);
+            Assert.Contains("test:sensor,Test Sensor,test:hardware,Load,%,test,", lines[1]);
+            Assert.EndsWith(",60", lines[1]);
+            Assert.EndsWith(",64.5", lines[2]);
+
+            var laterRows = await store.ExportCsvAsync(exportPath, Start.AddSeconds(15), "test:sensor");
+            Assert.Equal(1, laterRows);
+            Assert.Equal(2, (await File.ReadAllLinesAsync(exportPath)).Length);
+        }
+        finally
+        {
+            Delete(path);
+        }
+    }
+
+    [Fact]
+    public async Task BackupAndRestore_RoundTripsHistoryDatabase()
+    {
+        var path = NewDatabasePath();
+        var backupPath = Path.Combine(Path.GetDirectoryName(path)!, "backup.db");
+        try
+        {
+            var store = new SqliteHistoryStore(path);
+            await store.InitializeAsync();
+            await store.RecordAsync(Readings(Start), Start);
+            await store.RecordAsync(Readings(Start.AddSeconds(30), value: 64.5), Start.AddSeconds(30));
+            await store.BackupAsync(backupPath);
+
+            await store.RecordAsync(Readings(Start.AddSeconds(60), value: 70), Start.AddSeconds(60));
+            Assert.Equal(3, (await store.GetSamplesAsync("test:sensor", Start.AddSeconds(-1))).Count);
+
+            await store.RestoreAsync(backupPath);
+            var restored = await store.GetSamplesAsync("test:sensor", Start.AddSeconds(-1));
+            Assert.Equal(2, restored.Count);
+            Assert.Equal(64.5, restored[1].Value);
+        }
+        finally
+        {
+            Delete(path);
+        }
+    }
+
+    [Fact]
+    public async Task Restore_InvalidFile_ThrowsWithoutChangingHistory()
+    {
+        var path = NewDatabasePath();
+        var invalidPath = Path.Combine(Path.GetDirectoryName(path)!, "not-history.db");
+        try
+        {
+            var store = new SqliteHistoryStore(path);
+            await store.InitializeAsync();
+            await store.RecordAsync(Readings(Start), Start);
+            await File.WriteAllTextAsync(invalidPath, "not a sqlite database");
+
+            await Assert.ThrowsAnyAsync<Exception>(() => store.RestoreAsync(invalidPath));
+            Assert.Single(await store.GetSamplesAsync("test:sensor", Start.AddSeconds(-1)));
+        }
+        finally
+        {
+            Delete(path);
+        }
+    }
+
     private static IReadOnlyList<SensorReading> Readings(DateTimeOffset timestamp, double value = 60) =>
         [Reading("test", isAvailable: true, value: value, timestamp: timestamp)];
 

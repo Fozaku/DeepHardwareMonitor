@@ -23,6 +23,13 @@ public sealed class DiagnosticEngine : IDiagnosticsService
         new SuspectValueRule(),
         new MemoryPressureRule(),
         new CpuThermalAvailabilityRule(),
+        new ThermalThresholdRule(),
+        new CpuThrottlingRiskRule(),
+        new CoreLoadImbalanceRule(),
+        new FanAnomalyRule(),
+        new StorageHealthRule(),
+        new StorageInventoryWarningRule(),
+        new MemoryConfigurationRule(),
         new LiveDataAvailabilityRule(),
     ];
 

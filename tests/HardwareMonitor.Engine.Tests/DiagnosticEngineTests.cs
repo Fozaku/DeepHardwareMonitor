@@ -135,10 +135,215 @@ public sealed class DiagnosticEngineTests
         Assert.Equal(DiagnosticConfidence.Confirmed, finding.Confidence);
     }
 
+    [Fact]
+    public void MemoryPressure_UsesConfiguredThreshold()
+    {
+        var context = Context(
+            [MemoryLoad, MemoryAvailable],
+            thresholds: new DiagnosticThresholds { MemoryLoadWarningPercent = 95 });
+
+        var findings = new DiagnosticEngine().Evaluate(context);
+
+        Assert.DoesNotContain(findings, item => item.RuleId == "memory-pressure");
+    }
+
+    [Fact]
+    public void HighCpuTemperature_ProducesWarningWithConfiguredThreshold()
+    {
+        var (cpu, cpuTemp) = CpuWithTemperature(92);
+        var context = Context([cpuTemp], devices: [cpu]);
+
+        var finding = Assert.Single(
+            new DiagnosticEngine().Evaluate(context),
+            item => item.RuleId == "thermal-thresholds" && item.Title.Contains("CPU", StringComparison.Ordinal));
+
+        Assert.Equal(DiagnosticSeverity.Warning, finding.Severity);
+        Assert.Contains("92", finding.Evidence, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void CoreLoadImbalance_IsReportedWhenSpreadExceedsThreshold()
+    {
+        var (cpu, _) = CpuWithTemperature(50);
+        var core1 = CoreLoad(cpu.HardwareId, 1, 85);
+        var core2 = CoreLoad(cpu.HardwareId, 2, 10);
+        var context = Context([core1, core2], devices: [cpu]);
+
+        var finding = Assert.Single(
+            new DiagnosticEngine().Evaluate(context),
+            item => item.RuleId == "core-load-imbalance");
+
+        Assert.Equal(DiagnosticSeverity.Info, finding.Severity);
+        Assert.Contains("75", finding.Evidence, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void FanAnomaly_IsReportedWhenFanStallsUnderLoad()
+    {
+        var load = MemoryLoad with { SensorId = "cpu:load", Name = "CPU Total", Value = 80 };
+        var fan = new SensorReading
+        {
+            SensorId = "core:fan/1",
+            HardwareId = "core:fan",
+            Name = "Fan #1",
+            SensorType = SensorTypes.Fan,
+            Value = 0,
+            Unit = Units.Rpm,
+            Provider = "deep-hardware-monitor",
+            Timestamp = Now,
+            IsAvailable = true,
+            Quality = ReadingQuality.Measured,
+        };
+        var context = Context([load, fan]);
+
+        var finding = Assert.Single(
+            new DiagnosticEngine().Evaluate(context),
+            item => item.RuleId == "fan-anomaly");
+
+        Assert.Equal(DiagnosticSeverity.Warning, finding.Severity);
+        Assert.Contains("0 RPM", finding.Evidence, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void StorageWear_IsReportedFromStorageProviderReadings()
+    {
+        var wear = new SensorReading
+        {
+            SensorId = "windows-storage:0:wear",
+            HardwareId = "windows-storage:0",
+            Name = "Drive Wear",
+            SensorType = SensorTypes.Level,
+            Value = 86,
+            Unit = Units.Percent,
+            Provider = ProviderNames.WindowsStorageProviderId,
+            Timestamp = Now,
+            IsAvailable = true,
+            Quality = ReadingQuality.OsReported,
+            ValueOrigin = ValueOrigin.FirmwareReported,
+        };
+        var context = Context([wear]);
+
+        var finding = Assert.Single(
+            new DiagnosticEngine().Evaluate(context),
+            item => item.RuleId == "storage-health");
+
+        Assert.Equal(DiagnosticSeverity.Warning, finding.Severity);
+        Assert.Contains("86", finding.Evidence, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void MemoryConfiguration_DetectsRatedAboveConfiguredSpeed()
+    {
+        var inventory = new SystemInventory
+        {
+            Provider = ProviderNames.WindowsInventoryProviderId,
+            ProviderVersion = "1.0.0",
+            CollectedAt = Now,
+            Sections =
+            [
+                new InventorySection
+                {
+                    Title = "Memory modules",
+                    Items =
+                    [
+                        new InventoryItem
+                        {
+                            Label = "DIMM 0",
+                            Value = "16 GB | DDR4 | DDR4-3600 | 2400 MT/s | 1.2 V | Vendor | Part",
+                        },
+                    ],
+                },
+            ],
+        };
+        var context = Context([MemoryLoad], inventory: inventory);
+
+        var finding = Assert.Single(
+            new DiagnosticEngine().Evaluate(context),
+            item => item.RuleId == "memory-configuration");
+
+        Assert.Equal(DiagnosticSeverity.Info, finding.Severity);
+        Assert.Contains("3600", finding.Evidence, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void StorageInventoryWarning_ReportsUnhealthyDisk()
+    {
+        var inventory = new SystemInventory
+        {
+            Provider = ProviderNames.WindowsInventoryProviderId,
+            ProviderVersion = "1.0.0",
+            CollectedAt = Now,
+            Sections =
+            [
+                new InventorySection
+                {
+                    Title = "Storage health",
+                    Items =
+                    [
+                        new InventoryItem { Label = "Disk", Value = "Test NVMe" },
+                        new InventoryItem { Label = "Health", Value = "Unhealthy" },
+                        new InventoryItem { Label = "Operational status", Value = "Error" },
+                    ],
+                },
+            ],
+        };
+        var context = Context([MemoryLoad], inventory: inventory);
+
+        var finding = Assert.Single(
+            new DiagnosticEngine().Evaluate(context),
+            item => item.RuleId == "storage-health-status");
+
+        Assert.Equal(DiagnosticSeverity.Critical, finding.Severity);
+        Assert.Contains("Test NVMe", finding.Evidence, StringComparison.Ordinal);
+    }
+
+    private static (HardwareDevice Cpu, SensorReading Temperature) CpuWithTemperature(double value)
+    {
+        var cpu = new HardwareDevice
+        {
+            HardwareId = "deep-hardware-monitor:/intelcpu/0",
+            Name = "Test CPU",
+            Category = HardwareCategory.Cpu,
+            Provider = ProviderNames.CoreProviderId,
+            ProviderVersion = "0.9.6",
+        };
+        var temperature = new SensorReading
+        {
+            SensorId = "deep-hardware-monitor:/intelcpu/0/temperature/10#24",
+            HardwareId = cpu.HardwareId,
+            Name = "CPU Package",
+            SensorType = SensorTypes.Temperature,
+            Value = value,
+            Unit = Units.Celsius,
+            Provider = ProviderNames.CoreProviderId,
+            Timestamp = Now,
+            IsAvailable = true,
+            Quality = ReadingQuality.Measured,
+        };
+        return (cpu, temperature);
+    }
+
+    private static SensorReading CoreLoad(string hardwareId, int core, double value) =>
+        new()
+        {
+            SensorId = $"deep-hardware-monitor:/intelcpu/0/load/{core}",
+            HardwareId = hardwareId,
+            Name = $"CPU Core #{core}",
+            SensorType = SensorTypes.Load,
+            Value = value,
+            Unit = Units.Percent,
+            Provider = ProviderNames.CoreProviderId,
+            Timestamp = Now,
+            IsAvailable = true,
+            Quality = ReadingQuality.Measured,
+        };
+
     private static DiagnosticContext Context(
         IReadOnlyList<SensorReading> readings,
         IReadOnlyList<HardwareDevice>? devices = null,
-        IReadOnlyList<ProviderStatus>? providers = null) =>
+        IReadOnlyList<ProviderStatus>? providers = null,
+        DiagnosticThresholds? thresholds = null,
+        SystemInventory? inventory = null) =>
         new()
         {
             Readings = readings,
@@ -146,5 +351,7 @@ public sealed class DiagnosticEngineTests
             Providers = providers ?? [],
             Now = Now,
             StaleAfter = TimeSpan.FromSeconds(5),
+            Thresholds = thresholds ?? new DiagnosticThresholds(),
+            Inventory = inventory,
         };
 }

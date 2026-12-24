@@ -1,6 +1,8 @@
 # Architecture
 
-Status: Phase 0 / first Phase 1 vertical slice implemented.
+Status: Phase 1–7 implemented (monitoring, inventory, diagnostics, history,
+reports, packaging and UI/theme polish); clean-VM installer test and code
+signing remain.
 Scope: read-only hardware identification and live sensor display.
 
 ## 1. Goals and constraints
@@ -19,9 +21,9 @@ The architecture follows `PLAN.md`:
 | Project | Responsibility | Key dependencies |
 | --- | --- | --- |
 | `src/HardwareMonitor.Core` | Domain models and provider interfaces. No third-party packages. | none |
-| `src/HardwareMonitor.Engine` | Provider orchestration, normalization, session state, diagnostics, report export and settings. | Core |
+| `src/HardwareMonitor.Engine` | Provider orchestration, recovery/cadence, normalization, session state, diagnostics, update check, report export and settings. | Core |
 | `src/HardwareMonitor.Providers/LibreHardwareMonitor` | Isolated LibreHardwareMonitor adapter. | Core, LibreHardwareMonitorLib 0.9.6 |
-| `src/HardwareMonitor.Providers/Windows` | Windows-native memory provider and WMI identification inventory. | Core, System.Management 10.0.2 |
+| `src/HardwareMonitor.Providers/Windows` | Windows-native memory, CPU clock, thermal-zone, storage-health providers and WMI identification inventory. | Core, System.Management 10.0.2 |
 | `src/HardwareMonitor.Persistence` | SQLite sensor history (schema, batch insert, retention). | Core, Microsoft.Data.Sqlite 10.0.16 |
 | `src/HardwareMonitor.UI` | Avalonia views, view models, theme. | Core, Avalonia 12.2.2, CommunityToolkit.Mvvm 8.4.2 |
 | `src/HardwareMonitor.App` | Composition root: DI, window creation, app lifetime. | all of the above |
@@ -68,24 +70,28 @@ Task<IReadOnlyList<SensorReading>> ReadSensorsAsync(CancellationToken);
 update time and a `StateUpdated` event. Additional Core contracts cover system
 inventory (`SystemInventory`), diagnostics (`DiagnosticContext`,
 `DiagnosticFinding`, `IDiagnosticRule`), reports (`MonitoringSnapshot`,
-`IReportExporter`) and settings (`MonitoringSettings`, `ISettingsStore`).
+`IReportExporter`), settings (`MonitoringSettings`, `ISettingsStore`), local
+history (`IHistoryStore`) and update checking (`IUpdateService`).
 
 ## 4. Monitoring flow
 
 1. `App` composes the providers (LHM, Windows memory, Windows CPU clocks,
-   Windows ACPI thermal zones) and `MonitoringService` in a DI container
-   (`Microsoft.Extensions.DependencyInjection`).
+   Windows ACPI thermal zones, Windows storage health) and `MonitoringService`
+   in a DI container (`Microsoft.Extensions.DependencyInjection`).
 2. `MainWindowViewModel.StartAsync` calls `InitializeAsync` once: each provider is
    initialized, then hardware is discovered. Device lists are replaced as a whole.
    The WMI inventory provider is read once in the background (and on demand).
 3. A configurable refresh loop (default 2 s, 1-10 s in Settings) calls `RefreshAsync`.
-4. `RefreshAsync` reads each operational provider, normalizes all readings,
+   Providers may have an individual polling cadence (storage health: 5 s); a
+   failed provider is retried automatically after 15 s and restores its devices
+   and readings when recovery succeeds.
+4. `RefreshAsync` reads each due operational provider, normalizes all readings,
    replaces the latest snapshot, updates the `SensorStateStore` (session
    min/max/last) and raises `StateUpdated`.
-5. The view model marshals UI updates to the Avalonia UI thread and rebuilds the
-   observable collections. On the history cadence (default 30 s) it writes
-   available readings to SQLite, prunes beyond retention and refreshes the
-   selected chart.
+5. The view model marshals UI updates to the Avalonia UI thread and coalesces
+   bursts of provider events into batched UI updates. On the history cadence
+   (default 30 s) it writes available readings to SQLite, prunes beyond
+   retention and refreshes the selected chart.
 
 Provider exceptions are caught per provider. A failed refresh marks that provider
 `Failed` but keeps previously discovered devices and other providers' data intact.
@@ -148,8 +154,11 @@ hardware and sub-hardware node on each poll so RAM, VRAM, Intel iGPU, and
 battery telemetry stay live. It also inspects `LibreHardwareMonitor.PawnIo.PawnIo`
 via `GetPawnIoStatus()` and surfaces `IDriverAccessService` (`WindowsDriverAccessService`)
 so the UI explains clearly when CPU MSR temperatures/clocks/power require the
-optional signed `PawnIO` driver (`namazso.PawnIO`) without ever silently
-installing drivers. Battery `Designed Capacity` and `Fully-Charged Capacity`
+signed `PawnIO` driver (`namazso.PawnIO`). The application runtime never installs
+or loads a driver itself, and the standalone zip/exe does not include one. The
+Inno Setup installer bundles the official signed `PawnIO_setup.exe` and installs
+it automatically during setup when the driver is not already present (there is
+no user-facing toggle). Battery `Designed Capacity` and `Fully-Charged Capacity`
 are tagged `ValueOrigin.FirmwareReported`.
 
 ### 7.1d Windows ACPI thermal-zone provider
@@ -164,6 +173,18 @@ The CPU page shows a live ACPI zone card alongside the unavailable package/core
 MSR cards, and the overview lists it as a separate reading. `ThermalZoneMapper` is
 pure and unit-tested.
 
+### 7.1e Windows storage health provider
+
+`WindowsStorageHealthProvider` queries `root\Microsoft\Windows\Storage`
+(`MSFT_PhysicalDisk` plus `MSFT_StorageReliabilityCounter`) through
+`System.Management` and maps the results with the pure, unit-tested
+`StorageHealthMapper`. For each supported disk it emits available counters:
+drive temperature, wear, power-on hours, total read/write errors, uncorrected
+read/write errors and start/stop or load/unload cycles. Counters the device or
+permissions do not expose remain unavailable with an explicit note (for example
+"Run Deep Hardware Monitor as administrator or check device support") and are
+never zero-filled. The provider is polled every 5 s.
+
 ### 7.2 Windows inventory provider
 
 `WindowsInventoryProvider` reads `root\CIMV2` and
@@ -177,12 +198,13 @@ measurement; WMI caveats are shown as section notes (for example, `AdapterRAM`
 is often capped and storage interface strings are generic).
 
 The **Memory SPD profiles** section never claims profile data. SPD/XMP/EXPO
-decoding needs elevated SMBus access through a trusted signed driver; `PLAN.md`
-forbids installing or loading drivers silently, so the section reports the
+decoding needs elevated SMBus access through a trusted signed driver that is not
+bundled, and the runtime never loads an SMBus driver, so the section reports the
 restriction and lists the SMBIOS-exposed module facts instead. The **Storage
 health** section reports the Windows Storage WMI health state, media, bus
-type and firmware; detailed SMART/NVMe attribute logs are not exposed by that
-API and are not fabricated.
+type and firmware, enriched with the same reliability counters exposed by the
+`windows-storage` provider (see 7.1e) where available; raw SMART/NVMe attribute
+logs beyond those counters are not exposed by that API and are not fabricated.
 
 ## 8. Threading and lifetime
 
@@ -198,11 +220,15 @@ API and are not fabricated.
 ### 9.1 Diagnostics
 
 `DiagnosticEngine` runs independent `IDiagnosticRule` implementations and isolates
-rule exceptions. Default rules cover: failed/unavailable providers, stale
-readings, suspect-zero values, high OS memory load, unavailable CPU temperature
-(reported as informational, not a fault) and total absence of live data. Every
+rule exceptions. Rules cover: failed/unavailable providers, stale readings,
+suspect-zero values, OS memory load pressure, unavailable CPU temperature
+(informational, not a fault), configurable CPU/GPU/storage temperature
+thresholds, CPU throttling risk, per-core load imbalance, fan RPM anomalies,
+storage health/wear/uncorrected errors, storage inventory warning states,
+memory rated-vs-configured rate mismatch and total absence of live data. Every
 finding carries severity, confidence, evidence and an optional recommendation.
-No hardware-specific temperature, voltage or fan threshold is assumed.
+Thresholds (CPU/GPU/storage temperatures, memory load, storage wear, core
+imbalance) are persisted settings, not hidden hard-coded constants.
 
 ### 9.2 Reports
 
@@ -214,11 +240,13 @@ is uploaded, and serial numbers/computer names are never collected.
 
 ### 9.3 Settings and session statistics
 
-`SettingsStore` persists the refresh interval (1-10 s), history sample interval
-(10-300 s) and retention (1-90 days) in
-`%LOCALAPPDATA%\DeepHardwareMonitor\settings.json`; unreadable or invalid JSON falls
-back to defaults. The view model keeps per-sensor session minimum, maximum and
-valid sample count for display; the persistent history is separate.
+`SettingsStore` persists the appearance theme (Dark/Light), refresh interval
+(1-10 s), history sample interval (10-300 s), retention (1-90 days), temperature
+unit, tray behaviour (`CloseToTray`, `StartMinimizedToTray`) and diagnostic
+thresholds in `%LOCALAPPDATA%\DeepHardwareMonitor\settings.json`; unreadable or
+invalid JSON falls back to defaults. The view model keeps per-sensor session
+minimum, maximum and valid sample count for display; the persistent history is
+separate.
 
 ### 9.4 SQLite history
 
@@ -227,33 +255,63 @@ valid sample count for display; the persistent history is separate.
 `samples` table keyed by `(sensor_id, timestamp_ms)`. Unavailable values are not
 stored as zero. The first sample is written at startup, then on the configured
 cadence; retention is pruned on startup, daily, and when the setting changes.
-The History page queries one sensor over a selected range (5 minutes to 24 hours),
-computes min/average/max from real samples, and draws a normalized polyline. The
-chart shows "no samples" rather than inventing a flat line when data is absent.
+The History page queries a primary sensor over a selected range (5 minutes to
+24 hours), computes min/average/max from real samples, and draws a normalized
+polyline. An optional secondary sensor is overlaid on a shared scale or a
+normalized scale when units differ. The page also shows a session/database
+summary, a recent-sample list, CSV export for the selected sensor/range, and
+local database backup/restore (with an backups-folder shortcut). The chart shows
+"no samples" rather than inventing a flat line when data is absent.
 
 ### 9.5 Privileged access
 
-`IElevationService` / `WindowsElevationService` only detects whether the process
-is elevated and, when the user explicitly clicks **Restart as administrator**,
-starts the same executable with the `runas` verb (UAC prompt). The app never
-elevates itself automatically and keeps running as a standard user if elevation
-is cancelled. `IDriverAccessService` / `WindowsDriverAccessService` offers a
-strictly user-initiated **Install PawnIO (winget)** button that opens a visible
-PowerShell window running `winget install --id namazso.PawnIO --exact`; nothing
-is installed silently by the application. Elevated LHM access and PawnIO-based
-CPU MSR temperatures/clocks/power still require that user interaction and have
-not been verified automatically.
+`IElevationService` / `WindowsElevationService` detects whether the process is
+elevated and, when the user explicitly clicks **Restart as administrator**,
+starts the same executable with the `runas` verb (UAC prompt). The application
+manifest requests administrator rights on launch; when it is started without
+elevation (for example with `RunAsInvoker`), an in-app consent prompt lets the
+user continue in standard-user mode or restart elevated. `IDriverAccessService` /
+`WindowsDriverAccessService` only probes whether PawnIO is installed and whether
+`\\.\PawnIO` is accessible read-only; it never installs or loads a driver.
+PawnIO installation is handled by the setup program (see 9.6). Elevated LHM
+access and PawnIO-based CPU MSR temperatures/clocks/power after an approved
+elevated launch have not been verified automatically.
 
 ### 9.6 Packaging and signing
 
 `scripts/publish.ps1` publishes a self-contained single-file `win-x64` build
-(version `0.1.0`), removes PDBs, copies notices, and creates
+(version `0.1.0`), removes PDBs, copies notices, verifies and stages the official
+signed `PawnIO_setup.exe` in `artifacts/third-party/`, and creates
 `artifacts/DeepHardwareMonitor-win-x64.zip`. It accepts
 `-SignCertificateThumbprint` to sign with `signtool.exe` when a certificate is
 available; without it the build is explicitly reported as unsigned.
 `installer/DeepHardwareMonitor.iss` is an Inno Setup 6 script for the published
-files; ISCC was not installed on the build machine, so the installer compile
-path remains to be verified on a machine with Inno Setup.
+files plus the bundled driver setup. It compiles to
+`artifacts/installer/DeepHardwareMonitor-Setup-0.1.0.exe` with ISCC; the setup
+requests elevation, installs the driver automatically when it is not already
+present, handles restart-required exit code 3010, and launches the app with
+`runascurrentuser` to avoid the non-elevated launcher error. The compiled
+installer is unsigned, and install/uninstall on a clean Windows VM remains
+unverified. The project's own license is MIT (`LICENSE`); third-party components
+are recorded in `THIRD-PARTY-NOTICES.md`.
+
+### 9.7 Update checking and UI shell
+
+`UpdateService` (`IUpdateService`) fetches a release manifest URL (configured by
+`UpdateManifestUrl` in `App.axaml.cs`, overridable with
+`DEEP_HARDWARE_MONITOR_UPDATE_URL`), compares versions, validates the download
+URL and returns an available/up-to-date/failed result. The Settings page shows
+the result and opens the download page; updates are installed manually.
+
+The UI shell is a translucent glass navigation rail with per-page vector icons
+and accent selection indicator over an ambient themed backdrop, plus original
+vector hardware artwork (`HeroArtwork`, `AmbientBackdrop`). `ThemeManager` /
+`ThemePalette` apply the persisted Dark/Light theme at startup and live (`Ctrl+T`
+or Settings → Appearance); all views use theme resources rather than hard-coded
+colors. A tray icon (restore, Mini HUD, pause/resume, exit) supports
+close-to-tray and start-in-tray; keyboard shortcuts cover page switching, HUD,
+pause, units, theme, refresh and HUD restore.
+
 ## 10. Verified versions
 
 | Package | Version | License |
@@ -274,30 +332,42 @@ transitive dependency list and open license items.
 
 ## 11. Known limitations (deliberate at this milestone)
 
-- Standard mode remains the default. Per-core/package CPU MSR temperatures,
-  LHM MSR clocks and RAPL package power are unavailable until the optional signed
-  PawnIO driver (or a verified elevated run) is provided by the user; CPU power
-  counters may report 0 W and are flagged `suspect-zero`. Live per-core effective
-  clocks (Windows PDH) and a system-level ACPI thermal zone work without a driver,
-  but the ACPI zone is not a per-core temperature.
+- Per-core/package CPU MSR temperatures, LHM MSR clocks and RAPL package power
+  require the signed PawnIO driver and an elevated process. The setup program
+  bundles and installs PawnIO automatically, and the application manifest
+  requests administrator rights on launch. If the app is started without
+  elevation, these MSR readings stay unavailable and the UI explains the access
+  block; Windows PDH per-core effective clocks and a system-level ACPI thermal
+  zone still work without a driver, but the ACPI zone is not a per-core
+  temperature. CPU power counters may report 0 W and are flagged `suspect-zero`.
+  Elevated MSR telemetry has not yet been verified after an approved elevated
+  launch.
 - SPD/XMP/EXPO profile decode is not implemented because it requires a trusted
   SMBus driver that this app does not install or load. Only SMBIOS facts
   (DDR4-3200, part number, configured rate) are shown; presence of XMP/EXPO is
   not claimed.
-- Storage health uses Windows Storage WMI state only; raw SMART/NVMe attribute
-  logs, temperatures and wear counters are unavailable through that API and are
-  not fabricated.
+- Storage health uses Windows Storage WMI state plus `MSFT_StorageReliabilityCounter`
+  values (temperature, wear, power-on hours, error and cycle counters) where the
+  device, driver and permissions expose them. Raw SMART/NVMe attribute logs beyond
+  those counters are unavailable through that API and are not fabricated;
+  counters that are missing stay explicitly unavailable.
 - History stores raw samples only; there is no aggregation, downsampling or
-  cross-session analytics yet. The chart is a line view, not a statistical
-  analysis.
+  cross-session analytics yet. The chart is a line view with an optional
+  secondary-sensor overlay, CSV export and backup/restore, not a statistical
+  analysis tool.
 - WMI inventory is identification data; `AdapterRAM` can be capped (2 GB and 4 GB
   were reported for 6 GB-class GPUs) and is labelled accordingly.
 - Diagnostics are rule-based and intentionally conservative; they are not a
-  hardware-failure diagnosis.
-- Installer compile (Inno Setup) and code signing are not verified on this
-  machine; publish/zip and unsigned single-file execution are verified.
-- The scheduler is responsive to the settings interval but still uses one loop
-  for all providers and rebuilds UI collections per refresh.
+  hardware-failure diagnosis. Thresholds are configurable settings with
+  conservative defaults.
+- The Inno Setup installer compiles, but install/uninstall and code signing are
+  not verified on this machine; publish/zip and unsigned single-file execution
+  are verified.
+- Provider polling supports per-provider intervals (storage every 5 s), automatic
+  recovery retries (15 s) and batched UI updates, but the monitoring loop is still
+  a single shared schedule that rebuilds UI collections per refresh.
+- Update checking reads a manifest URL only; no manifest is hosted yet and
+  updates are not installed automatically.
 - `ValueOrigin` is set per source: LHM sensors default to `Measured`, battery
   capacity/energy and the ACPI thermal zone are `FirmwareReported`, Windows PDH
   clocks are `Derived`, and Windows memory load/available are `OsReported` /
@@ -309,10 +379,13 @@ transitive dependency list and open license items.
 
 ## 12. Next architectural steps
 
-1. History aggregation/downsampling and multi-sensor comparison views.
-2. Evaluate a trusted, separately installed SPD driver (for example PawnIO)
-   with explicit user consent; never bundle or silently load a driver.
-3. NVMe health-log / SMART provider with permission-aware availability.
-4. Verify CPU temperature/clock sensors after the opt-in elevated restart.
-5. Per-provider sampling schedule, bounded queues and batched UI updates.
-6. Compile the Inno Setup installer and test a signed release on a clean VM.
+1. History aggregation/downsampling and persisted diagnostic notifications.
+2. Evaluate a trusted SPD/SMBus driver path with explicit user consent; the
+   runtime never loads an SMBus driver.
+3. Extend NVMe health-log / SMART coverage where higher-privilege APIs allow it.
+4. Verify CPU temperature/clock/power sensors after an approved elevated launch
+   with the installer-provided PawnIO driver.
+5. Host the release manifest URL and ship a clean-VM-tested, code-signed
+   installer; add automation tests for the UI shell.
+6. Optional UX additions: favorites/pinning, column customization, GB/GiB and
+   MHz/GT/s unit toggles, and richer PDF report layout.

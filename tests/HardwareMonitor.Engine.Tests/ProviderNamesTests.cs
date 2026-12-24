@@ -11,6 +11,7 @@ public sealed class ProviderNamesTests
     [InlineData("windows-cpu", "Deep Hardware Monitor · CPU Clock")]
     [InlineData("windows-thermal", "Deep Hardware Monitor · Thermal Zone")]
     [InlineData("windows-inventory", "Deep Hardware Monitor · System Inventory")]
+    [InlineData("windows-storage", "Deep Hardware Monitor · Storage Health")]
     public void Display_MapsProviderIdsToProductBrand(string providerId, string expected)
     {
         Assert.Equal(expected, ProviderNames.Display(providerId));
@@ -29,6 +30,7 @@ public sealed class ProviderNamesTests
     [InlineData("windows-cpu")]
     [InlineData("windows-thermal")]
     [InlineData("windows-inventory")]
+    [InlineData("windows-storage")]
     public void CompactDisplay_UsesBrandOnlyForKnownProviders(string providerId)
     {
         Assert.Equal("Deep Hardware Monitor", ProviderNames.CompactDisplay(providerId));

@@ -14,10 +14,10 @@ public sealed class ProviderStatusViewModel
         Message = status.Message ?? string.Empty;
         StateBrush = status.State switch
         {
-            ProviderState.Ready => new SolidColorBrush(Color.Parse("#22D3EE")),
-            ProviderState.Failed => new SolidColorBrush(Color.Parse("#F87171")),
-            ProviderState.Initializing => new SolidColorBrush(Color.Parse("#FBBF24")),
-            _ => new SolidColorBrush(Color.Parse("#94A3B8")),
+            ProviderState.Ready => ThemePalette.LiveBrush,
+            ProviderState.Failed => ThemePalette.ErrorTextBrush,
+            ProviderState.Initializing => ThemePalette.WarningBrush,
+            _ => ThemePalette.MutedBrush,
         };
     }
 

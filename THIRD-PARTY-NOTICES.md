@@ -5,8 +5,7 @@ version verified at build time (2026-12-17), and their licenses. It must be
 updated whenever a package is added or upgraded, and reviewed before any public
 distribution.
 
-The application is branded **Deep Hardware Monitor**. Its internal sensor adapter uses LibreHardwareMonitorLib as an unmodified NuGet dependency, credited below under MPL-2.0. The project's own license has not been selected yet. Do not publish binaries or
-source until that decision is recorded and the notices below are re-verified.
+The application is branded **Deep Hardware Monitor**. Its internal sensor adapter uses LibreHardwareMonitorLib as an unmodified NuGet dependency, credited below under MPL-2.0. The project's own source code, documentation and artwork are licensed under the MIT License; see `LICENSE` in the repository root. Third-party components remain under their own licenses and notices below. Re-verify this register before any public binary distribution.
 
 ## Direct dependencies
 
@@ -33,7 +32,31 @@ in `src/HardwareMonitor.Providers/LibreHardwareMonitor`. No LibreHardwareMonitor
 source files have been copied, forked or modified in this repository.
 
 RAMSPDToolkit-NDD is pulled transitively by LibreHardwareMonitorLib. This
-application does not call it, bundle a driver, or install/load any kernel driver.
+application does not call it or bundle a driver library; the Windows installer
+separately installs the signed CPU sensor driver described below.
+
+## PawnIO Setup (bundled CPU sensor driver installer)
+
+| Field | Value |
+| --- | --- |
+| Component | PawnIO Setup (`PawnIO_setup.exe`) |
+| Version | 2.2.0 |
+| Author / publisher | namazso |
+| License (winget manifest) | Proprietary (Freeware); Offline Distribution Supported: true |
+| Copyright | © 2025 namazso |
+| Source | https://github.com/namazso/PawnIO.Setup/releases/tag/2.2.0 |
+| SHA-256 | `1f519a22e47187f70a1379a48ca604981c4fcf694f4e65b734aaa74a9fba3032` |
+| Purpose | Installs the signed kernel driver used for CPU MSR telemetry (package/per-core temperatures, MSR clocks and CPU power) |
+
+`scripts/publish.ps1` downloads this unmodified official installer, verifies
+the SHA-256 above, and places it in `artifacts/third-party/`. The Inno Setup
+installer bundles it as a temporary file and runs `PawnIO_setup.exe -install
+-silent` automatically during setup when the driver is not already installed.
+No separate user action or toggle is required. The driver installer may require
+a reboot (exit code 3010); the setup prompts for restart when requested.
+
+Before publishing a binary release, re-verify the PawnIO distribution terms and
+include any license/copyright text required by its publisher.
 
 MPL-2.0 is a file-level copyleft license: if LHM source files are later modified or
 redistributed in source form, those files and their notices must remain available

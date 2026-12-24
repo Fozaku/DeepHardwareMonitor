@@ -283,7 +283,9 @@ public sealed class WindowsInventoryProvider : ISystemInventoryProvider
         try
         {
             foreach (var counter in Query(
-                "SELECT DeviceId, Temperature, Wear, PowerOnHours, ReadErrorsTotal, WriteErrorsTotal FROM MSFT_StorageReliabilityCounter",
+                "SELECT DeviceId, Temperature, Wear, PowerOnHours, ReadErrorsTotal, WriteErrorsTotal, "
+                + "ReadErrorsUncorrected, WriteErrorsUncorrected, StartStopCycleCount, LoadUnloadCycleCount "
+                + "FROM MSFT_StorageReliabilityCounter",
                 "root\\Microsoft\\Windows\\Storage"))
             {
                 var devId = Text(counter, "DeviceId");
@@ -317,13 +319,25 @@ public sealed class WindowsInventoryProvider : ISystemInventoryProvider
                     items.Add(Item("Drive wear", $"{wear} %"));
                 if (Number(rel, "PowerOnHours") is { } hours)
                     items.Add(Item("Power-on hours", $"{hours} h"));
+                if (Number(rel, "ReadErrorsTotal") is { } readErrors && readErrors > 0)
+                    items.Add(Item("Read errors", readErrors.ToString(CultureInfo.InvariantCulture)));
+                if (Number(rel, "WriteErrorsTotal") is { } writeErrors && writeErrors > 0)
+                    items.Add(Item("Write errors", writeErrors.ToString(CultureInfo.InvariantCulture)));
+                if (Number(rel, "ReadErrorsUncorrected") is { } readUncorrected && readUncorrected > 0)
+                    items.Add(Item("Uncorrected read errors", readUncorrected.ToString(CultureInfo.InvariantCulture)));
+                if (Number(rel, "WriteErrorsUncorrected") is { } writeUncorrected && writeUncorrected > 0)
+                    items.Add(Item("Uncorrected write errors", writeUncorrected.ToString(CultureInfo.InvariantCulture)));
+                if (Number(rel, "StartStopCycleCount") is { } startStop)
+                    items.Add(Item("Start/stop cycles", startStop.ToString(CultureInfo.InvariantCulture)));
+                if (Number(rel, "LoadUnloadCycleCount") is { } loadUnload)
+                    items.Add(Item("Load/unload cycles", loadUnload.ToString(CultureInfo.InvariantCulture)));
             }
         }
 
         return Section(
             "Storage health",
             items.Count > 0 ? items : [new InventoryItem { Label = "Disks", Value = "No physical disks reported" }],
-            "Read-only health state from system storage. Detailed SMART/NVMe attribute logs are not available without elevated access.");
+            "Read-only health state from Windows Storage. Reliability counters (temperature, wear, hours, errors) appear when supported by the drive and permissions.");
     }
     private static InventorySection ReadBattery()
     {

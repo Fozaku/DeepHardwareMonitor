@@ -33,6 +33,15 @@ public sealed class SettingsStoreTests
                 HistorySampleIntervalSeconds = 60,
                 HistoryRetentionDays = 30,
                 TemperatureUnit = MonitoringSettings.FahrenheitUnit,
+                AppTheme = MonitoringSettings.LightTheme,
+                CloseToTray = false,
+                StartMinimizedToTray = true,
+                CpuTempWarningC = 95,
+                GpuTempWarningC = 90,
+                MemoryLoadWarningPercent = 80,
+                StorageTempWarningC = 80,
+                StorageWearWarningPercent = 70,
+                CoreImbalanceWarningPercent = 70,
             });
 
             var loaded = store.Load();
@@ -40,6 +49,15 @@ public sealed class SettingsStoreTests
             Assert.Equal(60, loaded.HistorySampleIntervalSeconds);
             Assert.Equal(30, loaded.HistoryRetentionDays);
             Assert.Equal(MonitoringSettings.FahrenheitUnit, loaded.TemperatureUnit);
+            Assert.Equal(MonitoringSettings.LightTheme, loaded.AppTheme);
+            Assert.False(loaded.CloseToTray);
+            Assert.True(loaded.StartMinimizedToTray);
+            Assert.Equal(95, loaded.CpuTempWarningC);
+            Assert.Equal(90, loaded.GpuTempWarningC);
+            Assert.Equal(80, loaded.MemoryLoadWarningPercent);
+            Assert.Equal(80, loaded.StorageTempWarningC);
+            Assert.Equal(70, loaded.StorageWearWarningPercent);
+            Assert.Equal(70, loaded.CoreImbalanceWarningPercent);
         }
         finally
         {
@@ -63,6 +81,25 @@ public sealed class SettingsStoreTests
             Assert.Equal(MonitoringSettings.DefaultRefreshSeconds, settings.RefreshIntervalSeconds);
             Assert.Equal(MonitoringSettings.DefaultHistorySampleSeconds, settings.HistorySampleIntervalSeconds);
             Assert.Equal(MonitoringSettings.DefaultHistoryRetentionDays, settings.HistoryRetentionDays);
+        }
+        finally
+        {
+            DeleteParent(path);
+        }
+    }
+
+    [Fact]
+    public void Load_UnknownAppTheme_FallsBackToDark()
+    {
+        var path = Path.Combine(CreateTempDirectory(), "settings.json");
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, """{"appTheme": "solarized-midnight"}""");
+
+            var settings = new SettingsStore(path).Load();
+
+            Assert.Equal(MonitoringSettings.DarkTheme, settings.AppTheme);
         }
         finally
         {

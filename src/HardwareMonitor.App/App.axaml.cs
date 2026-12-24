@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using HardwareMonitor.Core.Abstractions;
+using HardwareMonitor.Core.Domain;
 using HardwareMonitor.Engine;
 using HardwareMonitor.Engine.Diagnostics;
 using HardwareMonitor.Engine.Reporting;
@@ -9,6 +10,7 @@ using HardwareMonitor.Engine.Settings;
 using HardwareMonitor.Providers.LibreHardwareMonitor;
 using HardwareMonitor.Persistence;
 using HardwareMonitor.Providers.Windows;
+using HardwareMonitor.UI;
 using HardwareMonitor.UI.ViewModels;
 using HardwareMonitor.UI.Views;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,6 +19,10 @@ namespace HardwareMonitor.App;
 
 public partial class App : Application
 {
+    // Set to the published release manifest URL (for example https://your-domain/update.json) before release.
+    // Can be overridden at runtime with the DEEP_HARDWARE_MONITOR_UPDATE_URL environment variable for testing.
+    private const string UpdateManifestUrl = "";
+
     private ServiceProvider? _services;
     private MainWindowViewModel? _viewModel;
 
@@ -37,9 +43,15 @@ public partial class App : Application
             {
                 services.AddSingleton<IHardwareProvider, WindowsCpuProvider>();
                 services.AddSingleton<IHardwareProvider, WindowsThermalProvider>();
+                services.AddSingleton<IHardwareProvider, WindowsStorageHealthProvider>();
             }
             services.AddSingleton<IMonitoringService>(provider =>
-                new MonitoringService(provider.GetServices<IHardwareProvider>()));
+                new MonitoringService(
+                    provider.GetServices<IHardwareProvider>(),
+                    providerIntervals: new Dictionary<string, TimeSpan>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        [ProviderNames.WindowsStorageProviderId] = TimeSpan.FromSeconds(5),
+                    }));
             services.AddSingleton<ICpuIdentityProvider>(_ =>
             {
                 if (!OperatingSystem.IsWindows())
@@ -82,6 +94,14 @@ public partial class App : Application
 
                 return new WindowsElevationService();
             });
+            services.AddSingleton<IUpdateService>(_ =>
+            {
+                var manifestUrl = Environment.GetEnvironmentVariable("DEEP_HARDWARE_MONITOR_UPDATE_URL")
+                    ?? UpdateManifestUrl;
+                return new UpdateService(
+                    manifestUrl,
+                    currentVersion: typeof(App).Assembly.GetName().Version?.ToString(3) ?? "0.1.0");
+            });
             services.AddSingleton<MainWindowViewModel>();
             services.AddSingleton<MainWindow>();
 
@@ -90,6 +110,9 @@ public partial class App : Application
             var window = _services.GetRequiredService<MainWindow>();
             var viewModel = _services.GetRequiredService<MainWindowViewModel>();
             _viewModel = viewModel;
+
+            // Apply the persisted appearance before the window is shown for the first time.
+            ThemeManager.Apply(viewModel.AppTheme);
 
             window.DataContext = viewModel;
             desktop.MainWindow = window;

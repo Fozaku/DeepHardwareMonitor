@@ -131,6 +131,71 @@ public sealed class MonitoringServiceTests
         Assert.Empty(service.LatestReadings);
     }
 
+    [Fact]
+    public async Task Refresh_FailedProvider_RecoversAfterRecoveryInterval()
+    {
+        var provider = new FakeProvider("fake")
+        {
+            Devices = [CreateDevice("fake", "CPU")],
+            Readings = [TestReadings.Reading(sensorId: "fake:hw/temp")],
+        };
+        var time = new ManualTimeProvider(TestReadings.Now);
+        var service = new MonitoringService(
+            [provider],
+            staleAfter: StaleAfter,
+            timeProvider: time,
+            recoveryInterval: TimeSpan.FromSeconds(10));
+
+        await service.InitializeAsync();
+        await service.RefreshAsync();
+
+        provider.ReadException = new InvalidOperationException("timeout");
+        await service.RefreshAsync();
+        Assert.Equal(ProviderState.Failed, Assert.Single(service.ProviderStatuses).State);
+
+        provider.ReadException = null;
+        time.Now = time.Now.AddSeconds(5);
+        await service.RefreshAsync();
+        Assert.Equal(ProviderState.Failed, Assert.Single(service.ProviderStatuses).State);
+
+        time.Now = time.Now.AddSeconds(6);
+        await service.RefreshAsync();
+        Assert.Equal(ProviderState.Ready, Assert.Single(service.ProviderStatuses).State);
+        Assert.Single(service.LatestReadings);
+        Assert.Single(service.Devices);
+    }
+
+    [Fact]
+    public async Task Refresh_ProviderInterval_SkipsReadsAndServesCachedReadings()
+    {
+        var provider = new FakeProvider("fake")
+        {
+            Devices = [CreateDevice("fake", "CPU")],
+            Readings = [TestReadings.Reading(sensorId: "fake:hw/temp")],
+        };
+        var time = new ManualTimeProvider(TestReadings.Now);
+        var service = new MonitoringService(
+            [provider],
+            staleAfter: TimeSpan.FromSeconds(30),
+            timeProvider: time,
+            providerIntervals: new Dictionary<string, TimeSpan> { ["fake"] = TimeSpan.FromSeconds(10) });
+
+        await service.InitializeAsync();
+        await service.RefreshAsync();
+        Assert.Equal(1, provider.ReadCount);
+        Assert.Single(service.LatestReadings);
+
+        time.Now = time.Now.AddSeconds(5);
+        await service.RefreshAsync();
+        Assert.Equal(1, provider.ReadCount);
+        Assert.Single(service.LatestReadings);
+
+        time.Now = time.Now.AddSeconds(6);
+        await service.RefreshAsync();
+        Assert.Equal(2, provider.ReadCount);
+        Assert.Single(service.LatestReadings);
+    }
+
     private static HardwareDevice CreateDevice(string provider, string name) =>
         new()
         {
@@ -150,6 +215,7 @@ public sealed class MonitoringServiceTests
         public Exception? ReadException { get; set; }
         public bool ReturnNullDevices { get; init; }
         public IReadOnlyList<HardwareDevice> Devices { get; init; } = [];
+        public int ReadCount { get; private set; }
         public IReadOnlyList<SensorReading> Readings { get; init; } = [];
 
         public Task<ProviderStatus> InitializeAsync(CancellationToken cancellationToken)
@@ -186,6 +252,7 @@ public sealed class MonitoringServiceTests
                 throw ReadException;
             }
 
+            ReadCount++;
             return Task.FromResult(Readings);
         }
     }

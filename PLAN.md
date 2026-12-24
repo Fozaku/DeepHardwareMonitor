@@ -59,7 +59,7 @@ modifying clocks, voltages, fan curves, power limits or firmware.
   recommendations.
 - Covers provider health, stale data, suspect-zero readings, memory pressure
   and unavailable CPU temperature telemetry.
-- No hardware-specific thresholds are assumed without evidence.
+- Thresholds are configurable and evidence-based, not assumed without data.
 
 ### History
 
@@ -87,7 +87,8 @@ modifying clocks, voltages, fan curves, power limits or firmware.
 - Missing, non-finite or stale values never become zero.
 - Provider failures are isolated; one failing provider must not stop others.
 - UI updates happen on the UI thread; hardware work runs off the UI thread.
-- The application never silently installs or loads kernel drivers.
+- The application runtime never installs or loads kernel drivers itself; the
+  setup program installs the bundled signed CPU sensor driver during setup.
 - Report exports and history remain local unless the user exports them.
 
 ## Solution structure
@@ -124,10 +125,10 @@ modifying clocks, voltages, fan curves, power limits or firmware.
 
 ## Release checklist
 
-- [ ] Release build succeeds with zero warnings.
-- [ ] Full test suite passes.
+- [x] Release build succeeds with zero warnings.
+- [x] Full test suite passes.
 - [ ] Opt-in real-hardware smoke test passes.
-- [ ] Publish script creates executable and zip.
-- [ ] UI and report exports are verified on real hardware.
-- [ ] Dependency and license notices are reviewed.
-- [ ] Installer and signing are verified when tooling/certificate are available.
+- [x] Publish script creates executable and zip.
+- [x] UI and report exports are verified on real hardware.
+- [x] Dependency and license notices are reviewed (project licensed MIT).
+- [ ] Installer clean-VM verification and code signing (require a VM/certificate).

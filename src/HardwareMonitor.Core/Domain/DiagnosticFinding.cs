@@ -41,4 +41,6 @@ public sealed record DiagnosticContext
     public required IReadOnlyList<ProviderStatus> Providers { get; init; }
     public DateTimeOffset Now { get; init; }
     public TimeSpan StaleAfter { get; init; } = TimeSpan.FromSeconds(5);
+    public DiagnosticThresholds Thresholds { get; init; } = new();
+    public SystemInventory? Inventory { get; init; }
 }

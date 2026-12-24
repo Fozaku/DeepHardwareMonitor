@@ -6,19 +6,19 @@ namespace HardwareMonitor.UI.ViewModels;
 
 internal static class ReadingDisplay
 {
-    public static readonly IBrush LiveBrush = new SolidColorBrush(Color.Parse("#22D3EE"));
-    public static readonly IBrush PrimaryBrush = new SolidColorBrush(Color.Parse("#E6EDF3"));
-    public static readonly IBrush OkGreenBrush = new SolidColorBrush(Color.Parse("#10B981"));
-    public static readonly IBrush WarningBrush = new SolidColorBrush(Color.Parse("#F59E0B"));
-    public static readonly IBrush ErrorBrush = new SolidColorBrush(Color.Parse("#EF4444"));
-    public static readonly IBrush MutedBrush = new SolidColorBrush(Color.Parse("#94A3B8"));
-    public static readonly IBrush IndigoBrush = new SolidColorBrush(Color.Parse("#818CF8"));
-    public static readonly IBrush PCoreBadgeBg = new SolidColorBrush(Color.Parse("#123644"));
-    public static readonly IBrush ECoreBadgeBg = new SolidColorBrush(Color.Parse("#1E2440"));
-    public static readonly IBrush LiveBadgeBg = new SolidColorBrush(Color.Parse("#0D2F3A"));
-    public static readonly IBrush WarnBadgeBg = new SolidColorBrush(Color.Parse("#36260B"));
-    public static readonly IBrush ErrorBadgeBg = new SolidColorBrush(Color.Parse("#3B1419"));
-    public static readonly IBrush MutedBadgeBg = new SolidColorBrush(Color.Parse("#1B222E"));
+    public static IBrush LiveBrush => ThemePalette.LiveBrush;
+    public static IBrush PrimaryBrush => ThemePalette.PrimaryBrush;
+    public static IBrush OkGreenBrush => ThemePalette.OkGreenBrush;
+    public static IBrush WarningBrush => ThemePalette.WarningBrush;
+    public static IBrush ErrorBrush => ThemePalette.ErrorBrush;
+    public static IBrush MutedBrush => ThemePalette.MutedBrush;
+    public static IBrush IndigoBrush => ThemePalette.IndigoBrush;
+    public static IBrush PCoreBadgeBg => ThemePalette.PCoreBadgeBg;
+    public static IBrush ECoreBadgeBg => ThemePalette.ECoreBadgeBg;
+    public static IBrush LiveBadgeBg => ThemePalette.LiveBadgeBg;
+    public static IBrush WarnBadgeBg => ThemePalette.WarnBadgeBg;
+    public static IBrush ErrorBadgeBg => ThemePalette.ErrorBadgeBg;
+    public static IBrush MutedBadgeBg => ThemePalette.MutedBadgeBg;
 
     public static double ConvertValue(double value, string unit, bool useFahrenheit)
     {

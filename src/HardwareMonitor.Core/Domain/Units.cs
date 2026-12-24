@@ -15,6 +15,7 @@ public static class Units
     public const string Megabyte = "MB";
     public const string BytesPerSecond = "B/s";
     public const string Second = "s";
+    public const string Hour = "h";
     public const string DecibelA = "dBA";
     public const string LitersPerHour = "L/h";
     public const string None = "—";

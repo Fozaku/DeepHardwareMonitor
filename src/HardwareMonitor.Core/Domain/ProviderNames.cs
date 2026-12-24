@@ -16,6 +16,7 @@ public static class ProviderNames
     public const string WindowsCpuProviderId = "windows-cpu";
     public const string WindowsThermalProviderId = "windows-thermal";
     public const string WindowsInventoryProviderId = "windows-inventory";
+    public const string WindowsStorageProviderId = "windows-storage";
 
     public static string Display(string? providerId)
     {
@@ -27,6 +28,7 @@ public static class ProviderNames
             WindowsCpuProviderId => "Deep Hardware Monitor · CPU Clock",
             WindowsThermalProviderId => "Deep Hardware Monitor · Thermal Zone",
             WindowsInventoryProviderId => "Deep Hardware Monitor · System Inventory",
+            WindowsStorageProviderId => "Deep Hardware Monitor · Storage Health",
             _ => string.IsNullOrEmpty(id) ? Brand : id,
         };
     }
@@ -45,7 +47,8 @@ public static class ProviderNames
                 or WindowsMemoryProviderId
                 or WindowsCpuProviderId
                 or WindowsThermalProviderId
-                or WindowsInventoryProviderId => Brand,
+                or WindowsInventoryProviderId
+                or WindowsStorageProviderId => Brand,
             _ => Display(id),
         };
     }

@@ -21,6 +21,21 @@ public sealed class HistorySensorOptionViewModel
     public override string ToString() => Name;
 }
 
+public sealed class HistoryCompareOptionViewModel
+{
+    public HistoryCompareOptionViewModel(HistorySensorOptionViewModel? sensor)
+    {
+        Sensor = sensor;
+    }
+
+    public HistorySensorOptionViewModel? Sensor { get; }
+    public string SensorId => Sensor?.SensorId ?? string.Empty;
+    public string Name => Sensor?.Name ?? "None (single sensor)";
+    public string Detail => Sensor?.Detail ?? "Select a second sensor to overlay";
+
+    public override string ToString() => Name;
+}
+
 public sealed record HistoryRangeOption(string Label, TimeSpan Duration)
 {
     public override string ToString() => Label;

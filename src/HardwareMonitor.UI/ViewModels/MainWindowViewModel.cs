@@ -5,6 +5,7 @@ using System.Reflection;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Media;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -28,24 +29,14 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private readonly IElevationService _elevationService;
     private readonly ICpuIdentityProvider? _cpuIdentityProvider;
     private readonly IDriverAccessService? _driverAccessService;
+    private readonly IUpdateService? _updateService;
     private readonly CancellationTokenSource _cts = new();
     private readonly List<SensorRowViewModel> _allSensors = [];
     private readonly Dictionary<string, SessionStat> _sessionStats = new(StringComparer.Ordinal);
-    private readonly IBrush _okBrush = new SolidColorBrush(Color.Parse("#22D3EE"));
-    private readonly IBrush _warnBrush = new SolidColorBrush(Color.Parse("#F59E0B"));
-    private readonly IBrush _errorBrush = new SolidColorBrush(Color.Parse("#EF4444"));
-    private readonly IBrush _mutedBrush = new SolidColorBrush(Color.Parse("#8B98A9"));
-    private readonly IBrush _okGreenBrush = new SolidColorBrush(Color.Parse("#34D399"));
-    private readonly IBrush _warnTextBrush = new SolidColorBrush(Color.Parse("#FBBF24"));
-    private readonly IBrush _errorTextBrush = new SolidColorBrush(Color.Parse("#F87171"));
-    private static readonly IBrush InfoBadgeBackground = new SolidColorBrush(Color.Parse("#0E2F3A"));
-    private static readonly IBrush WarnBadgeBackground = new SolidColorBrush(Color.Parse("#33260C"));
-    private static readonly IBrush NeutralBadgeBackground = new SolidColorBrush(Color.Parse("#18202C"));
-    private static readonly IBrush ErrorBadgeBackground = new SolidColorBrush(Color.Parse("#3B1419"));
-    private static readonly IBrush InfoBadgeBorder = new SolidColorBrush(Color.Parse("#1B5E70"));
-    private static readonly IBrush WarnBadgeBorder = new SolidColorBrush(Color.Parse("#92400E"));
-    private static readonly IBrush NeutralBadgeBorder = new SolidColorBrush(Color.Parse("#2A3548"));
-    private static readonly IBrush ErrorBadgeBorder = new SolidColorBrush(Color.Parse("#7F1D1D"));
+    private IBrush _okBrush => ThemePalette.LiveBrush;
+    private IBrush _warnBrush => ThemePalette.WarningBrush;
+    private IBrush _errorBrush => ThemePalette.ErrorBrush;
+    private IBrush _mutedBrush => ThemePalette.MutedBrush;
 
     private SystemInventory? _inventory;
     private CpuIdentitySnapshot? _cpuIdentity;
@@ -57,6 +48,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private DateTimeOffset? _lastHistoryPrune;
     private bool _isReloadingHistory;
     private bool _started;
+    private int _applyScheduled;
 
     [ObservableProperty]
     private int _selectedNavIndex;
@@ -146,6 +138,36 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private string _temperatureUnit = MonitoringSettings.CelsiusUnit;
 
     [ObservableProperty]
+    private string _appTheme = MonitoringSettings.DarkTheme;
+
+    [ObservableProperty]
+    private bool _minimizeToTrayOnClose = true;
+
+    [ObservableProperty]
+    private bool _startMinimizedToTray;
+
+    [ObservableProperty]
+    private string _trayTooltipText = "Deep Hardware Monitor";
+
+    [ObservableProperty]
+    private int _cpuTempWarningC = 90;
+
+    [ObservableProperty]
+    private int _gpuTempWarningC = 85;
+
+    [ObservableProperty]
+    private int _memoryLoadWarningPercent = 90;
+
+    [ObservableProperty]
+    private int _storageTempWarningC = 70;
+
+    [ObservableProperty]
+    private int _storageWearWarningPercent = 80;
+
+    [ObservableProperty]
+    private int _coreImbalanceWarningPercent = 50;
+
+    [ObservableProperty]
     private HistorySensorOptionViewModel? _selectedHistorySensor;
 
     [ObservableProperty]
@@ -189,6 +211,44 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     private string _historySampleCountText = "0";
+
+    [ObservableProperty]
+    private HistoryCompareOptionViewModel? _selectedHistoryCompare;
+
+    [ObservableProperty]
+    private Geometry? _chartCompareLine;
+
+    [ObservableProperty]
+    private Geometry? _chartCompareArea;
+
+    [ObservableProperty]
+    private bool _hasCompareHistorySamples;
+
+    [ObservableProperty]
+    private string _historyCompareText = string.Empty;
+
+    [ObservableProperty]
+    private string _historyOverviewText = "No history overview yet.";
+
+    [ObservableProperty]
+    private string _historyMaintenanceStatusText = string.Empty;
+
+    [ObservableProperty]
+    private string _updateStatusText = "Check the official release feed for a newer version.";
+
+    [ObservableProperty]
+    private bool _isCheckingUpdates;
+
+    [ObservableProperty]
+    private bool _hasAvailableUpdate;
+
+    [ObservableProperty]
+    private string _availableUpdateTitle = string.Empty;
+
+    [ObservableProperty]
+    private string _availableUpdateNotes = string.Empty;
+
+    private string? _availableUpdateDownloadUrl;
 
     [ObservableProperty]
     private int _historySampleIntervalSeconds = MonitoringSettings.DefaultHistorySampleSeconds;
@@ -281,7 +341,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         IHistoryStore historyStore,
         IElevationService elevationService,
         ICpuIdentityProvider? cpuIdentityProvider = null,
-        IDriverAccessService? driverAccessService = null)
+        IDriverAccessService? driverAccessService = null,
+        IUpdateService? updateService = null)
     {
         _monitoringService = monitoringService;
         _inventoryProvider = inventoryProvider;
@@ -292,6 +353,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _elevationService = elevationService;
         _cpuIdentityProvider = cpuIdentityProvider;
         _driverAccessService = driverAccessService;
+        _updateService = updateService;
 
         _isElevated = elevationService.IsElevated;
         _elevationStatusText = string.Empty;
@@ -303,12 +365,22 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _historySampleIntervalSeconds = _settings.HistorySampleIntervalSeconds;
         _historyRetentionDays = _settings.HistoryRetentionDays;
         _temperatureUnit = _settings.TemperatureUnit;
+        _appTheme = _settings.AppTheme;
+        _minimizeToTrayOnClose = _settings.CloseToTray;
+        _startMinimizedToTray = _settings.StartMinimizedToTray;
+        _cpuTempWarningC = _settings.CpuTempWarningC;
+        _gpuTempWarningC = _settings.GpuTempWarningC;
+        _memoryLoadWarningPercent = _settings.MemoryLoadWarningPercent;
+        _storageTempWarningC = _settings.StorageTempWarningC;
+        _storageWearWarningPercent = _settings.StorageWearWarningPercent;
+        _coreImbalanceWarningPercent = _settings.CoreImbalanceWarningPercent;
         _statusBrush = _warnBrush;
         _checkSensorCountBrush = _mutedBrush;
         _sidebarFooterText = $"v{AppVersionText} · Read-only telemetry";
         _settingsStatusText = $"Settings file: {_settingsStore.SettingsPath}";
         _monitoringService.StateUpdated += OnStateUpdated;
 
+        ThemeManager.Apply(_appTheme);
         LoadCpuIdentity();
     }
 
@@ -355,6 +427,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public ObservableCollection<DiagnosticFindingViewModel> Diagnostics { get; } = [];
     public ObservableCollection<HistorySensorOptionViewModel> HistorySensors { get; } = [];
     public ObservableCollection<HistoryPointViewModel> HistoryPoints { get; } = [];
+    public ObservableCollection<HistoryCompareOptionViewModel> HistoryCompareOptions { get; } = [];
 
     // Structured spec-sheet style collections
     public ObservableCollection<KeyValueRowViewModel> CpuSpecRows { get; } = [];
@@ -381,6 +454,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         new("Last 24 hours", TimeSpan.FromHours(24)),
     ];
 
+    public string SelectedNavTitle => NavSections.Count > 0 && SelectedNavIndex >= 0 && SelectedNavIndex < NavSections.Count
+        ? NavSections[SelectedNavIndex].Title
+        : "Overview";
+
     public bool IsOverviewPage => SelectedNavIndex == 0;
     public bool IsCpuPage => SelectedNavIndex == 1;
     public bool IsMainboardPage => SelectedNavIndex == 2;
@@ -397,9 +474,36 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public string TemperatureUnitButtonText => UseFahrenheit ? "Units: °F" : "Units: °C";
     public string TemperatureUnitShortText => UseFahrenheit ? "°F" : "°C";
 
+    public bool IsDarkThemeSelected => string.Equals(AppTheme, MonitoringSettings.DarkTheme, StringComparison.OrdinalIgnoreCase);
+    public bool IsLightThemeSelected => !IsDarkThemeSelected;
+    public string ThemeButtonText => IsDarkThemeSelected ? "Light mode" : "Dark mode";
+    public string ThemeModeStatusText => IsLightThemeSelected ? "Light appearance" : "Dark appearance";
+
     // Selected states for the Settings option buttons (drives Button.option.active).
     public bool IsCelsiusSelected => !UseFahrenheit;
     public bool IsFahrenheitSelected => UseFahrenheit;
+    public bool IsMinimizeToTrayOnSelected => MinimizeToTrayOnClose;
+    public bool IsMinimizeToTrayOffSelected => !MinimizeToTrayOnClose;
+    public bool IsStartMinimizedSelected => StartMinimizedToTray;
+    public bool IsStartMinimizedOffSelected => !StartMinimizedToTray;
+    public bool IsCpuTemp85Selected => CpuTempWarningC == 85;
+    public bool IsCpuTemp90Selected => CpuTempWarningC == 90;
+    public bool IsCpuTemp95Selected => CpuTempWarningC == 95;
+    public bool IsGpuTemp80Selected => GpuTempWarningC == 80;
+    public bool IsGpuTemp85Selected => GpuTempWarningC == 85;
+    public bool IsGpuTemp90Selected => GpuTempWarningC == 90;
+    public bool IsMemoryLoad80Selected => MemoryLoadWarningPercent == 80;
+    public bool IsMemoryLoad90Selected => MemoryLoadWarningPercent == 90;
+    public bool IsMemoryLoad95Selected => MemoryLoadWarningPercent == 95;
+    public bool IsStorageTemp60Selected => StorageTempWarningC == 60;
+    public bool IsStorageTemp70Selected => StorageTempWarningC == 70;
+    public bool IsStorageTemp80Selected => StorageTempWarningC == 80;
+    public bool IsStorageWear70Selected => StorageWearWarningPercent == 70;
+    public bool IsStorageWear80Selected => StorageWearWarningPercent == 80;
+    public bool IsStorageWear90Selected => StorageWearWarningPercent == 90;
+    public bool IsCoreImbalance30Selected => CoreImbalanceWarningPercent == 30;
+    public bool IsCoreImbalance50Selected => CoreImbalanceWarningPercent == 50;
+    public bool IsCoreImbalance70Selected => CoreImbalanceWarningPercent == 70;
     public bool IsRefresh1Selected => RefreshIntervalSeconds == 1;
     public bool IsRefresh2Selected => RefreshIntervalSeconds == 2;
     public bool IsRefresh5Selected => RefreshIntervalSeconds == 5;
@@ -537,6 +641,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         {
             UpdateProviderStatus(_monitoringService.ProviderStatuses);
         }
+
+        UpdateTrayTooltipText();
     }
 
     [RelayCommand]
@@ -554,6 +660,20 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
+    private void SetTheme(string? theme)
+    {
+        AppTheme = string.Equals(theme, MonitoringSettings.LightTheme, StringComparison.OrdinalIgnoreCase)
+            ? MonitoringSettings.LightTheme
+            : MonitoringSettings.DarkTheme;
+    }
+
+    [RelayCommand]
+    private void ToggleTheme()
+    {
+        AppTheme = IsDarkThemeSelected ? MonitoringSettings.LightTheme : MonitoringSettings.DarkTheme;
+    }
+
+    [RelayCommand]
     private void SetRefreshInterval(string? seconds)
     {
         if (int.TryParse(seconds, out var value))
@@ -568,6 +688,126 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         if (int.TryParse(seconds, out var value))
         {
             HistorySampleIntervalSeconds = value;
+        }
+    }
+
+    [RelayCommand]
+    private void SetMinimizeToTray(string? value)
+    {
+        MinimizeToTrayOnClose = string.Equals(value, "on", StringComparison.OrdinalIgnoreCase);
+    }
+
+    [RelayCommand]
+    private void SetStartMinimized(string? value)
+    {
+        StartMinimizedToTray = string.Equals(value, "on", StringComparison.OrdinalIgnoreCase);
+    }
+
+    [RelayCommand]
+    private async Task CheckForUpdatesAsync()
+    {
+        if (IsCheckingUpdates)
+        {
+            return;
+        }
+
+        if (_updateService is null)
+        {
+            UpdateStatusText = "Update checking is not available in this build.";
+            return;
+        }
+
+        try
+        {
+            IsCheckingUpdates = true;
+            UpdateStatusText = "Checking for updates…";
+            var result = await _updateService.CheckAsync(_cts.Token);
+            UpdateStatusText = result.Message;
+            if (result.Status == UpdateCheckStatus.UpdateAvailable && result.Update is { } update)
+            {
+                HasAvailableUpdate = true;
+                AvailableUpdateTitle = $"Version {update.VersionText} available";
+                AvailableUpdateNotes = update.Notes ?? "A newer version is available on the official download page.";
+                _availableUpdateDownloadUrl = update.DownloadUrl;
+            }
+            else
+            {
+                HasAvailableUpdate = false;
+                AvailableUpdateTitle = string.Empty;
+                AvailableUpdateNotes = string.Empty;
+                _availableUpdateDownloadUrl = null;
+            }
+        }
+        catch (OperationCanceledException) when (_cts.IsCancellationRequested)
+        {
+            // Normal shutdown.
+        }
+        catch (Exception ex)
+        {
+            UpdateStatusText = $"Update check failed: {ex.Message}";
+        }
+        finally
+        {
+            IsCheckingUpdates = false;
+        }
+    }
+
+    [RelayCommand]
+    private void OpenUpdateDownload()
+    {
+        if (string.IsNullOrWhiteSpace(_availableUpdateDownloadUrl))
+        {
+            return;
+        }
+
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = _availableUpdateDownloadUrl,
+                UseShellExecute = true,
+            });
+        }
+        catch (Exception ex)
+        {
+            UpdateStatusText = $"Could not open the update download link: {ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    private void SetDiagnosticThreshold(string? spec)
+    {
+        if (string.IsNullOrWhiteSpace(spec))
+        {
+            return;
+        }
+
+        var parts = spec.Split(':', 2);
+        if (parts.Length != 2 || !int.TryParse(parts[1], out var value))
+        {
+            return;
+        }
+
+        switch (parts[0])
+        {
+            case "cpu":
+                CpuTempWarningC = value;
+                break;
+            case "gpu":
+                GpuTempWarningC = value;
+                break;
+            case "memory":
+                MemoryLoadWarningPercent = value;
+                break;
+            case "storage-temp":
+                StorageTempWarningC = value;
+                break;
+            case "storage-wear":
+                StorageWearWarningPercent = value;
+                break;
+            case "imbalance":
+                CoreImbalanceWarningPercent = value;
+                break;
         }
     }
 
@@ -693,6 +933,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(IsHistoryPage));
         OnPropertyChanged(nameof(IsReportsPage));
         OnPropertyChanged(nameof(IsSettingsPage));
+        OnPropertyChanged(nameof(SelectedNavTitle));
     }
 
     partial void OnSearchTextChanged(string value) => ApplyFilter();
@@ -705,7 +946,71 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     partial void OnSelectedHistorySensorChanged(HistorySensorOptionViewModel? value) => _ = ReloadHistoryAsync();
 
+    partial void OnSelectedHistoryCompareChanged(HistoryCompareOptionViewModel? value) => _ = ReloadHistoryAsync();
+
     partial void OnSelectedHistoryRangeChanged(HistoryRangeOption value) => _ = ReloadHistoryAsync();
+
+    partial void OnMinimizeToTrayOnCloseChanged(bool value)
+    {
+        OnPropertyChanged(nameof(IsMinimizeToTrayOnSelected));
+        OnPropertyChanged(nameof(IsMinimizeToTrayOffSelected));
+        PersistSettings();
+    }
+
+    partial void OnStartMinimizedToTrayChanged(bool value)
+    {
+        OnPropertyChanged(nameof(IsStartMinimizedSelected));
+        OnPropertyChanged(nameof(IsStartMinimizedOffSelected));
+        PersistSettings();
+    }
+
+    partial void OnCpuTempWarningCChanged(int value)
+    {
+        OnPropertyChanged(nameof(IsCpuTemp85Selected));
+        OnPropertyChanged(nameof(IsCpuTemp90Selected));
+        OnPropertyChanged(nameof(IsCpuTemp95Selected));
+        PersistSettings();
+    }
+
+    partial void OnGpuTempWarningCChanged(int value)
+    {
+        OnPropertyChanged(nameof(IsGpuTemp80Selected));
+        OnPropertyChanged(nameof(IsGpuTemp85Selected));
+        OnPropertyChanged(nameof(IsGpuTemp90Selected));
+        PersistSettings();
+    }
+
+    partial void OnMemoryLoadWarningPercentChanged(int value)
+    {
+        OnPropertyChanged(nameof(IsMemoryLoad80Selected));
+        OnPropertyChanged(nameof(IsMemoryLoad90Selected));
+        OnPropertyChanged(nameof(IsMemoryLoad95Selected));
+        PersistSettings();
+    }
+
+    partial void OnStorageTempWarningCChanged(int value)
+    {
+        OnPropertyChanged(nameof(IsStorageTemp60Selected));
+        OnPropertyChanged(nameof(IsStorageTemp70Selected));
+        OnPropertyChanged(nameof(IsStorageTemp80Selected));
+        PersistSettings();
+    }
+
+    partial void OnStorageWearWarningPercentChanged(int value)
+    {
+        OnPropertyChanged(nameof(IsStorageWear70Selected));
+        OnPropertyChanged(nameof(IsStorageWear80Selected));
+        OnPropertyChanged(nameof(IsStorageWear90Selected));
+        PersistSettings();
+    }
+
+    partial void OnCoreImbalanceWarningPercentChanged(int value)
+    {
+        OnPropertyChanged(nameof(IsCoreImbalance30Selected));
+        OnPropertyChanged(nameof(IsCoreImbalance50Selected));
+        OnPropertyChanged(nameof(IsCoreImbalance70Selected));
+        PersistSettings();
+    }
 
     partial void OnTemperatureUnitChanged(string value)
     {
@@ -715,6 +1020,25 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(IsCelsiusSelected));
         OnPropertyChanged(nameof(IsFahrenheitSelected));
         PersistSettings();
+        ApplySnapshot();
+        _ = ReloadHistoryAsync();
+    }
+
+    partial void OnAppThemeChanged(string value)
+    {
+        var normalized = ThemeManager.Normalize(value);
+        if (!string.Equals(value, normalized, StringComparison.Ordinal))
+        {
+            AppTheme = normalized;
+            return;
+        }
+
+        OnPropertyChanged(nameof(IsDarkThemeSelected));
+        OnPropertyChanged(nameof(IsLightThemeSelected));
+        OnPropertyChanged(nameof(ThemeButtonText));
+        OnPropertyChanged(nameof(ThemeModeStatusText));
+        PersistSettings();
+        ThemeManager.Apply(normalized);
         ApplySnapshot();
         _ = ReloadHistoryAsync();
     }
@@ -855,13 +1179,17 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     private void OnStateUpdated(object? sender, EventArgs e)
     {
-        if (!Dispatcher.UIThread.CheckAccess())
+        // Coalesce bursts of provider updates into one UI pass.
+        if (System.Threading.Interlocked.Exchange(ref _applyScheduled, 1) == 1)
         {
-            Dispatcher.UIThread.Post(ApplySnapshot);
             return;
         }
 
-        ApplySnapshot();
+        Dispatcher.UIThread.Post(() =>
+        {
+            System.Threading.Interlocked.Exchange(ref _applyScheduled, 0);
+            ApplySnapshot();
+        });
     }
 
     private void ApplySnapshot()
@@ -1437,6 +1765,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             Providers = statuses,
             Now = now,
             StaleAfter = TimeSpan.FromSeconds(5),
+            Thresholds = DiagnosticThresholds.FromSettings(_settings),
+            Inventory = _inventory,
         };
 
         _findings = _diagnostics.Evaluate(context);
@@ -1551,6 +1881,29 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         {
             CompactMetrics.Add(metric);
         }
+
+        UpdateTrayTooltipText();
+    }
+
+    private void UpdateTrayTooltipText()
+    {
+        var cpuTemp = QuickMetrics.FirstOrDefault(item => item.Label == "CPU TEMP");
+        var cpuLoad = QuickMetrics.FirstOrDefault(item => item.Label == "CPU LOAD");
+        var parts = new List<string>();
+        if (cpuTemp is { } temp && temp.ValueText != "—")
+        {
+            parts.Add($"CPU {temp.ValueText} {temp.UnitText}");
+        }
+
+        if (cpuLoad is { } load && load.ValueText != "—")
+        {
+            parts.Add($"Load {load.ValueText} {load.UnitText}");
+        }
+
+        var suffix = IsPaused ? " (paused)" : string.Empty;
+        TrayTooltipText = parts.Count > 0
+            ? $"Deep Hardware Monitor — {string.Join(" · ", parts)}{suffix}"
+            : $"Deep Hardware Monitor{suffix}";
     }
 
     private static string ShortDeviceName(string name)
@@ -1732,6 +2085,15 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             HistorySampleIntervalSeconds = HistorySampleIntervalSeconds,
             HistoryRetentionDays = HistoryRetentionDays,
             TemperatureUnit = TemperatureUnit,
+            AppTheme = AppTheme,
+            CloseToTray = MinimizeToTrayOnClose,
+            StartMinimizedToTray = StartMinimizedToTray,
+            CpuTempWarningC = CpuTempWarningC,
+            GpuTempWarningC = GpuTempWarningC,
+            MemoryLoadWarningPercent = MemoryLoadWarningPercent,
+            StorageTempWarningC = StorageTempWarningC,
+            StorageWearWarningPercent = StorageWearWarningPercent,
+            CoreImbalanceWarningPercent = CoreImbalanceWarningPercent,
         });
 
         _settings = normalized;
@@ -1818,6 +2180,22 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 }
             }
 
+            var compareId = SelectedHistoryCompare?.SensorId;
+            var compareDesired = new List<HistoryCompareOptionViewModel>
+            {
+                new(null),
+            };
+            compareDesired.AddRange(HistorySensors.Select(sensor => new HistoryCompareOptionViewModel(sensor)));
+            if (!HistoryCompareOptions.Select(option => option.SensorId)
+                .SequenceEqual(compareDesired.Select(option => option.SensorId), StringComparer.Ordinal))
+            {
+                HistoryCompareOptions.Clear();
+                foreach (var option in compareDesired)
+                {
+                    HistoryCompareOptions.Add(option);
+                }
+            }
+
             var selected = HistorySensors.FirstOrDefault(sensor => sensor.SensorId == selectedId)
                 ?? HistorySensors.FirstOrDefault();
             if (!ReferenceEquals(selected, SelectedHistorySensor))
@@ -1825,13 +2203,25 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 SelectedHistorySensor = selected;
             }
 
+            var compareSelected = HistoryCompareOptions.FirstOrDefault(option => option.SensorId == compareId)
+                ?? HistoryCompareOptions.FirstOrDefault();
+            if (!ReferenceEquals(compareSelected, SelectedHistoryCompare))
+            {
+                SelectedHistoryCompare = compareSelected;
+            }
+
             if (selected is null)
             {
                 HistoryPoints.Clear();
                 ChartLine = null;
                 ChartArea = null;
+                ChartCompareLine = null;
+                ChartCompareArea = null;
+                HasCompareHistorySamples = false;
+                HistoryCompareText = string.Empty;
                 HasHistorySamples = false;
                 HistoryStatusText = $"No history has been recorded yet. Samples are written every {HistorySampleIntervalSeconds} s while monitoring runs.";
+                HistoryOverviewText = "No history recorded yet.";
             }
         }
         catch (OperationCanceledException) when (_cts.IsCancellationRequested)
@@ -1865,6 +2255,14 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             var from = to - range.Duration;
             var samples = await _historyStore.GetSamplesAsync(sensor.SensorId, from, _cts.Token);
 
+            var compareOption = SelectedHistoryCompare?.Sensor;
+            var compareSensor = compareOption is not null && compareOption.SensorId != sensor.SensorId
+                ? compareOption
+                : null;
+            IReadOnlyList<HistorySample> compareSamples = compareSensor is not null
+                ? await _historyStore.GetSamplesAsync(compareSensor.SensorId, from, _cts.Token)
+                : [];
+
             HistoryPoints.Clear();
             foreach (var sample in samples.OrderByDescending(item => item.Timestamp).Take(25))
             {
@@ -1872,10 +2270,18 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             }
 
             HasHistorySamples = samples.Count > 0;
+            await RefreshHistoryOverviewAsync(from, range.Label);
+
             if (samples.Count == 0)
             {
                 ChartLine = null;
                 ChartArea = null;
+                ChartCompareLine = null;
+                ChartCompareArea = null;
+                HasCompareHistorySamples = false;
+                HistoryCompareText = compareSensor is null
+                    ? string.Empty
+                    : $"No samples for {sensor.Name} in {range.Label.ToLowerInvariant()}.";
                 HistoryYMaxText = "—";
                 HistoryYMidText = "—";
                 HistoryYMinText = "—";
@@ -1907,7 +2313,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             HistoryStatusText = $"{samples.Count} samples · min {HistoryMinStatText} · "
                 + $"avg {HistoryAvgStatText} · max {HistoryMaxStatText} · {range.Label.ToLowerInvariant()}";
 
-            UpdateChartGeometry(samples, sensor.Unit, from, to);
+            UpdateChartGeometry(samples, values, sensor.Unit, compareSamples, compareSensor, from, to);
         }
         catch (OperationCanceledException) when (_cts.IsCancellationRequested)
         {
@@ -1918,11 +2324,193 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             HistoryStatusText = $"Could not load history: {ex.Message}";
             ChartLine = null;
             ChartArea = null;
+            ChartCompareLine = null;
+            ChartCompareArea = null;
+            HasCompareHistorySamples = false;
             HasHistorySamples = false;
         }
         finally
         {
             _isReloadingHistory = false;
+        }
+    }
+
+    private async Task RefreshHistoryOverviewAsync(DateTimeOffset from, string rangeLabel)
+    {
+        try
+        {
+            var overview = await _historyStore.GetOverviewAsync(from, _cts.Token);
+            var size = FormatBytes(overview.DatabaseSizeBytes);
+            if (overview.SampleCount == 0 || overview.OldestSample is null || overview.NewestSample is null)
+            {
+                HistoryOverviewText = $"No samples in {rangeLabel.ToLowerInvariant()} · database {size}";
+                return;
+            }
+
+            var started = overview.OldestSample.Value.ToLocalTime().ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+            var ended = overview.NewestSample.Value.ToLocalTime().ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+            var sensorLabel = overview.SensorCount == 1 ? "sensor" : "sensors";
+            HistoryOverviewText = $"{overview.SampleCount} samples · {overview.SensorCount} {sensorLabel} in {rangeLabel.ToLowerInvariant()} "
+                + $"· {started} → {ended} · database {size}";
+        }
+        catch (OperationCanceledException) when (_cts.IsCancellationRequested)
+        {
+            // Normal shutdown.
+        }
+        catch
+        {
+            HistoryOverviewText = "History overview unavailable.";
+        }
+    }
+
+    private static string FormatBytes(long bytes)
+    {
+        if (bytes <= 0)
+        {
+            return "0 B";
+        }
+
+        string[] units = ["B", "KB", "MB", "GB"];
+        double value = bytes;
+        var index = 0;
+        while (value >= 1024 && index < units.Length - 1)
+        {
+            value /= 1024;
+            index++;
+        }
+
+        return $"{value:0.##} {units[index]}";
+    }
+
+    [RelayCommand]
+    private async Task ExportHistoryCsvAsync()
+    {
+        var sensor = SelectedHistorySensor;
+        if (sensor is null)
+        {
+            HistoryMaintenanceStatusText = "Select a sensor before exporting history.";
+            return;
+        }
+
+        try
+        {
+            var range = SelectedHistoryRange ?? new HistoryRangeOption("Last hour", TimeSpan.FromHours(1));
+            var from = DateTimeOffset.UtcNow - range.Duration;
+            Directory.CreateDirectory(_reportExporter.OutputDirectory);
+            var safeName = new string(sensor.Name.Select(ch => char.IsLetterOrDigit(ch) ? ch : '-').ToArray()).Trim('-');
+            if (string.IsNullOrWhiteSpace(safeName))
+            {
+                safeName = "sensor";
+            }
+
+            var path = Path.Combine(
+                _reportExporter.OutputDirectory,
+                $"history-{safeName}-{DateTime.Now:yyyyMMdd-HHmmss}.csv");
+            var rows = await _historyStore.ExportCsvAsync(path, from, sensor.SensorId, _cts.Token);
+            HistoryMaintenanceStatusText = $"Exported {rows} samples for {sensor.Name} to {path}";
+        }
+        catch (OperationCanceledException) when (_cts.IsCancellationRequested)
+        {
+            // Normal shutdown.
+        }
+        catch (Exception ex)
+        {
+            HistoryMaintenanceStatusText = $"History export failed: {ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    private async Task BackupHistoryAsync()
+    {
+        try
+        {
+            var directory = Path.Combine(
+                Path.GetDirectoryName(_historyStore.DatabasePath) ?? ".",
+                "backups");
+            Directory.CreateDirectory(directory);
+            var path = Path.Combine(directory, $"history-{DateTime.Now:yyyyMMdd-HHmmss}.db");
+            await _historyStore.BackupAsync(path, _cts.Token);
+            HistoryMaintenanceStatusText = $"Backup saved to {path}";
+        }
+        catch (OperationCanceledException) when (_cts.IsCancellationRequested)
+        {
+            // Normal shutdown.
+        }
+        catch (Exception ex)
+        {
+            HistoryMaintenanceStatusText = $"Backup failed: {ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    private async Task RestoreHistoryAsync()
+    {
+        try
+        {
+            var window = (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
+            if (window is null)
+            {
+                HistoryMaintenanceStatusText = "Restore is unavailable without a window.";
+                return;
+            }
+
+            var files = await window.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = "Restore history backup",
+                AllowMultiple = false,
+                FileTypeFilter =
+                [
+                    new FilePickerFileType("SQLite history database")
+                    {
+                        Patterns = ["*.db", "*.sqlite"],
+                    },
+                ],
+            });
+            if (files.Count == 0)
+            {
+                return;
+            }
+
+            var path = files[0].TryGetLocalPath();
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                HistoryMaintenanceStatusText = "Restore requires a local database file.";
+                return;
+            }
+
+            await _historyStore.RestoreAsync(path, _cts.Token);
+            await LoadHistorySensorsAsync();
+            await ReloadHistoryAsync();
+            HistoryMaintenanceStatusText = $"Restored history from {path}";
+        }
+        catch (OperationCanceledException) when (_cts.IsCancellationRequested)
+        {
+            // Normal shutdown.
+        }
+        catch (Exception ex)
+        {
+            HistoryMaintenanceStatusText = $"Restore failed: {ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    private void OpenHistoryBackupsFolder()
+    {
+        try
+        {
+            var directory = Path.Combine(
+                Path.GetDirectoryName(_historyStore.DatabasePath) ?? ".",
+                "backups");
+            Directory.CreateDirectory(directory);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = directory,
+                UseShellExecute = true,
+            });
+        }
+        catch (Exception ex)
+        {
+            HistoryMaintenanceStatusText = $"Could not open backups folder: {ex.Message}";
         }
     }
 
@@ -1945,36 +2533,133 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         }
     }
 
-    private void UpdateChartGeometry(IReadOnlyList<HistorySample> samples, string unit, DateTimeOffset from, DateTimeOffset to)
+    private void UpdateChartGeometry(
+        IReadOnlyList<HistorySample> samples,
+        IReadOnlyList<double> values,
+        string unit,
+        IReadOnlyList<HistorySample> compareSamples,
+        HistorySensorOptionViewModel? compareSensor,
+        DateTimeOffset from,
+        DateTimeOffset to)
     {
         const double width = 1000;
         const double height = 240;
         const double top = 10;
         const double bottom = 230;
 
-        var values = samples.Select(sample => ReadingDisplay.ConvertValue(sample.Value, unit, UseFahrenheit)).ToList();
-        var minimum = values.Min();
-        var maximum = values.Max();
-        if (maximum - minimum < double.Epsilon)
+        var primaryMin = values.Min();
+        var primaryMax = values.Max();
+        var sharedScale = compareSensor is not null
+            && string.Equals(compareSensor.Unit, unit, StringComparison.OrdinalIgnoreCase);
+        var compareValues = compareSensor is not null && compareSamples.Count > 0
+            ? compareSamples.Select(sample => ReadingDisplay.ConvertValue(sample.Value, compareSensor.Unit, UseFahrenheit)).ToList()
+            : [];
+
+        var axisMin = primaryMin;
+        var axisMax = primaryMax;
+        if (sharedScale && compareValues.Count > 0)
         {
-            var padding = Math.Max(Math.Abs(maximum) * 0.05, 1);
-            minimum -= padding;
-            maximum += padding;
+            axisMin = Math.Min(primaryMin, compareValues.Min());
+            axisMax = Math.Max(primaryMax, compareValues.Max());
+        }
+
+        if (axisMax - axisMin < double.Epsilon)
+        {
+            var padding = Math.Max(Math.Abs(axisMax) * 0.05, 1);
+            axisMin -= padding;
+            axisMax += padding;
         }
 
         var displayUnit = ReadingDisplay.DisplayUnit(unit, UseFahrenheit);
         var suffix = string.IsNullOrWhiteSpace(displayUnit) ? string.Empty : $" {displayUnit}";
-        HistoryYMaxText = $"{maximum:0.##}{suffix}";
-        HistoryYMidText = $"{(minimum + maximum) / 2.0:0.##}{suffix}";
-        HistoryYMinText = $"{minimum:0.##}{suffix}";
+        HistoryYMaxText = $"{axisMax:0.##}{suffix}";
+        HistoryYMidText = $"{(axisMin + axisMax) / 2.0:0.##}{suffix}";
+        HistoryYMinText = $"{axisMin:0.##}{suffix}";
 
+        var (primaryLine, primaryArea) = BuildChartGeometry(
+            samples,
+            values,
+            from,
+            to,
+            axisMin,
+            axisMax,
+            width,
+            height,
+            top,
+            bottom);
+        ChartLine = primaryLine;
+        ChartArea = primaryArea;
+
+        if (compareSensor is null)
+        {
+            ChartCompareLine = null;
+            ChartCompareArea = null;
+            HasCompareHistorySamples = false;
+            HistoryCompareText = string.Empty;
+            return;
+        }
+
+        if (compareSamples.Count == 0 || compareValues.Count == 0)
+        {
+            ChartCompareLine = null;
+            ChartCompareArea = null;
+            HasCompareHistorySamples = false;
+            HistoryCompareText = $"{compareSensor.Name} (amber) has no samples in this range.";
+            return;
+        }
+
+        var compareMin = compareValues.Min();
+        var compareMax = compareValues.Max();
+        var compareAverage = compareValues.Average();
+        var compareScaleMin = sharedScale ? axisMin : compareMin;
+        var compareScaleMax = sharedScale ? axisMax : compareMax;
+        if (!sharedScale && compareScaleMax - compareScaleMin < double.Epsilon)
+        {
+            var padding = Math.Max(Math.Abs(compareScaleMax) * 0.05, 1);
+            compareScaleMin -= padding;
+            compareScaleMax += padding;
+        }
+
+        var (compareLine, compareArea) = BuildChartGeometry(
+            compareSamples,
+            compareValues,
+            from,
+            to,
+            compareScaleMin,
+            compareScaleMax,
+            width,
+            height,
+            top,
+            bottom);
+        ChartCompareLine = compareLine;
+        ChartCompareArea = compareArea;
+        HasCompareHistorySamples = compareLine is not null;
+
+        var compareUnit = ReadingDisplay.DisplayUnit(compareSensor.Unit, UseFahrenheit);
+        var compareSuffix = string.IsNullOrWhiteSpace(compareUnit) ? string.Empty : $" {compareUnit}";
+        var scaleText = sharedScale ? "shared scale" : "normalized (different units)";
+        HistoryCompareText = $"{compareSensor.Name} (amber) · min {compareMin:0.##}{compareSuffix} · "
+            + $"avg {compareAverage:0.##}{compareSuffix} · max {compareMax:0.##}{compareSuffix} · {scaleText}";
+    }
+
+    private (Geometry? Line, Geometry? Area) BuildChartGeometry(
+        IReadOnlyList<HistorySample> samples,
+        IReadOnlyList<double> convertedValues,
+        DateTimeOffset from,
+        DateTimeOffset to,
+        double minimum,
+        double maximum,
+        double width,
+        double height,
+        double top,
+        double bottom)
+    {
         var totalMilliseconds = Math.Max(1, (to - from).TotalMilliseconds);
         if (samples.Count == 1)
         {
             var sample = samples[0];
-            var converted = ReadingDisplay.ConvertValue(sample.Value, unit, UseFahrenheit);
             var x = Math.Clamp((sample.Timestamp - from).TotalMilliseconds / totalMilliseconds * width, 8, width - 8);
-            var normalized = (converted - minimum) / (maximum - minimum);
+            var normalized = (convertedValues[0] - minimum) / (maximum - minimum);
             var y = bottom - normalized * (bottom - top);
 
             var dash = new StreamGeometry();
@@ -1985,44 +2670,39 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 context.EndFigure(isClosed: false);
             }
 
-            ChartLine = dash;
-            ChartArea = null;
-            return;
+            return (dash, null);
         }
 
         var segments = new List<List<Point>>();
+        var maxGap = TimeSpan.FromSeconds(Math.Max(HistorySampleIntervalSeconds * 2, 30));
+        List<Point>? segment = null;
+        DateTimeOffset? previousTimestamp = null;
+        for (var i = 0; i < samples.Count; i++)
         {
-            var maxGap = TimeSpan.FromSeconds(Math.Max(HistorySampleIntervalSeconds * 2, 30));
-            List<Point>? segment = null;
-            DateTimeOffset? previousTimestamp = null;
-            for (var i = 0; i < samples.Count; i++)
+            var sample = samples[i];
+            if (segment is null
+                || (previousTimestamp is { } previous && sample.Timestamp - previous > maxGap))
             {
-                var sample = samples[i];
-                var converted = values[i];
-                if (segment is null
-                    || (previousTimestamp is { } previous && sample.Timestamp - previous > maxGap))
-                {
-                    segment = [];
-                    segments.Add(segment);
-                }
-
-                var x = Math.Clamp((sample.Timestamp - from).TotalMilliseconds / totalMilliseconds * width, 0, width);
-                var normalized = (converted - minimum) / (maximum - minimum);
-                var y = bottom - normalized * (bottom - top);
-                segment.Add(new Point(x, y));
-                previousTimestamp = sample.Timestamp;
+                segment = [];
+                segments.Add(segment);
             }
+
+            var x = Math.Clamp((sample.Timestamp - from).TotalMilliseconds / totalMilliseconds * width, 0, width);
+            var normalized = (convertedValues[i] - minimum) / (maximum - minimum);
+            var y = bottom - normalized * (bottom - top);
+            segment.Add(new Point(x, y));
+            previousTimestamp = sample.Timestamp;
         }
 
         var line = new StreamGeometry();
         using (var context = line.Open())
         {
-            foreach (var segment in segments.Where(item => item.Count > 1))
+            foreach (var item in segments.Where(item => item.Count > 1))
             {
-                context.BeginFigure(segment[0], isFilled: false);
-                for (var index = 1; index < segment.Count; index++)
+                context.BeginFigure(item[0], isFilled: false);
+                for (var index = 1; index < item.Count; index++)
                 {
-                    context.LineTo(segment[index]);
+                    context.LineTo(item[index]);
                 }
 
                 context.EndFigure(isClosed: false);
@@ -2032,23 +2712,21 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         var area = new StreamGeometry();
         using (var context = area.Open())
         {
-            foreach (var segment in segments.Where(item => item.Count > 1))
+            foreach (var item in segments.Where(item => item.Count > 1))
             {
-                context.BeginFigure(new Point(segment[0].X, height), isFilled: true);
-                foreach (var point in segment)
+                context.BeginFigure(new Point(item[0].X, height), isFilled: true);
+                foreach (var point in item)
                 {
                     context.LineTo(point);
                 }
 
-                context.LineTo(new Point(segment[^1].X, height));
+                context.LineTo(new Point(item[^1].X, height));
                 context.EndFigure(isClosed: true);
             }
         }
 
-        ChartLine = line;
-        ChartArea = area;
+        return (line, area);
     }
-
     private async Task LoadInventoryAsync()
     {
         try

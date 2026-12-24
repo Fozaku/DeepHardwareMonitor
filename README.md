@@ -340,25 +340,41 @@ To sign, supply a certificate thumbprint from the Windows certificate store
 powershell -ExecutionPolicy Bypass -File scripts\publish.ps1 -SignCertificateThumbprint <thumbprint>
 ```
 
-An Inno Setup script is provided at `installer\DeepHardwareMonitor.iss`. Compile it
-with Inno Setup 6+ after publishing:
+An Inno Setup script is provided at `installer\DeepHardwareMonitor.iss`. The
+publish script downloads the official signed CPU sensor driver setup into
+`artifacts\third-party\` and verifies its SHA-256; the installer bundles it and
+installs it automatically during setup (no extra download, toggle or winget
+step for the user). Compile the installer with Inno Setup 6+ after publishing:
 
 ```powershell
 iscc installer\DeepHardwareMonitor.iss
 ```
 
-The installer script was not compiled on the build machine because Inno Setup
-was not installed.
+The installer also requests elevation so detailed CPU sensors are ready after a
+single setup. If Windows requests a restart after driver installation, setup shows a notice (silent installs continue without forcing a reboot). The standalone
+zip/exe distribution does not include the driver; use the installer for the
+complete out-of-the-box sensor experience. The installer is compiled from the
+script above into `artifacts/installer/DeepHardwareMonitor-Setup-0.1.0.exe`.
+The exe, zip and installer remain unsigned until a code-signing certificate is
+supplied, and installation/uninstallation on a clean Windows VM has not been
+verified yet.
+
 ## Build status
 
-The application has a working professional multi-page shell (dark, CPU-Z-inspired
-but distinct) and real data end to end:
+The application has a working professional multi-page shell (CPU-Z-inspired but
+distinct), a persisted **Dark / Light appearance switch** (`Ctrl+T` or
+Settings → Appearance), a translucent glass navigation rail with icon glyphs
+and selected/hover states, an ambient backdrop and original vector hardware
+artwork, and real data end to end:
 
 -   **Overview** - "At a glance" afterburner-style quick readouts (CPU/GPU
     temperature, load, clock, power, memory and VRAM with bars and hover
     provenance), component hero cards, provider status and diagnostic summary.
     A **Mini HUD** mode collapses the window to a compact, always-on-top panel
-    with just the essential readings.
+    with just the essential readings. A **system tray** icon restores the
+    window, toggles the Mini HUD, pauses polling or exits, with optional
+    close-to-tray and start-in-tray behaviour and a live CPU-temperature/load
+    tooltip.
 -   **CPU** - specification grid, cache hierarchy, instruction sets,
     per-core live monitor (P-core / E-core badges, threads, temperature,
     TjMax margin, session min/max, effective clock and utilization),
@@ -366,38 +382,68 @@ but distinct) and real data end to end:
 -   **Mainboard / Memory & SPD / Graphics / Storage & Battery** - read-only
     hardware identification and component telemetry, including memory slots and
     DDR rate, GPU temperatures/hotspot/VRAM/loads, NVMe health and battery wear.
+-   **Storage health provider** - Windows Storage reliability counters where the
+    device and permissions expose them: drive temperature, wear, power-on hours,
+    total/uncorrected read/write errors and start/stop or load/unload cycles.
+    Unavailable counters stay explicitly explained rather than zero-filled.
 -   **Sensors** - searchable, filterable live table with hardware filter, device
     category, session min/max, availability badge (`Live`, `Check`, `Admin`,
     `Unavailable`), update time, row tooltips and a selected-sensor provenance
     inspector.
 -   **Diagnostics** - rule-based findings with evidence, severity and
-    confidence; no hardware-specific thresholds are invented.
+    confidence: provider health, stale/suspect readings, memory pressure, CPU
+    thermal availability, configurable CPU/GPU/storage temperature thresholds,
+    CPU throttling risk, core-load imbalance, fan anomalies, storage
+    health/wear/error counters, storage inventory warnings and memory
+    rated-vs-configured rate mismatch. Thresholds are configurable in Settings
+    and remain evidence-based, not a hardware-failure diagnosis.
 -   **History** - local SQLite samples with configurable 10/30/60 s sampling,
-    7/14/30 day retention, a trend chart and recent-sample list.
+    7/14/30 day retention, a trend chart, optional secondary-sensor comparison
+    overlay (shared or normalized scale), session/database summary, recent-sample
+    list, CSV export for the selected sensor/range, and local database
+    backup/restore.
 -   **Reports** - local JSON, CSV, HTML and PDF export of providers, devices,
     inventory, every reading with provenance, and diagnostics.
--   **Settings** - persistent refresh interval, history sampling/retention,
-    temperature unit, pause/resume, administrator access card with
-    restart-as-administrator; no telemetry.
+-   **Settings** - persistent appearance theme (Dark/Light), refresh interval,
+    history sampling/retention, temperature unit, diagnostic thresholds,
+    pause/resume, administrator access card with restart-as-administrator, update
+    check, tray options and shortcut hints; no telemetry.
+
+Failed providers are retried automatically (15 s default) and restore their
+devices and readings on recovery; providers can have their own polling cadence
+(storage health is polled every 5 s); UI updates are batched. An **update
+checker** reads a configurable release manifest when `UpdateManifestUrl` in
+`src/HardwareMonitor.App/App.axaml.cs` is set (or the
+`DEEP_HARDWARE_MONITOR_UPDATE_URL` environment variable is set) and links to the
+official download page; it does not install updates automatically.
+
+Keyboard shortcuts: `Ctrl+1`–`Ctrl+0` switch pages, `Ctrl+M` toggles the Mini
+HUD, `Ctrl+P` pauses/resumes polling, `Ctrl+U` switches °C/°F, `Ctrl+T` toggles
+the light/dark theme, `F5` refreshes all providers and `Esc` restores the full
+window from the Mini HUD.
 
 The app requests administrator rights on launch (Windows UAC asks for
-approval) and shows a consent prompt when started without them. Four live
+approval) and shows a consent prompt when started without them. Five live
 providers are wired: the read-only sensor core (CPU, GPU, motherboard and
 battery sensors where exposed), a system memory provider (physical and commit
-memory), `windows-cpu` (live per-core effective clocks) and `windows-thermal`
+memory), `windows-cpu` (live per-core effective clocks), `windows-thermal`
 (system thermal-zone temperature, explicitly a firmware-level system reading
-rather than a per-core die reading). A zero CPU power value is kept but
-flagged `Check` rather than presented as reliable. Unavailable CPU
-temperatures/clocks/power are explained in the CPU banner, with a
-**Restart as administrator** action.
+rather than a per-core die reading) and `windows-storage` (NVMe/SMART-style
+reliability counters). A zero CPU power value is kept but flagged `Check`
+rather than presented as reliable. Unavailable CPU temperatures/clocks/power are
+explained in the CPU banner, with a **Restart as administrator** action.
 
-Not implemented yet: SPD/XMP/EXPO profile decoding (blocked by the trusted
-driver policy in `PLAN.md`; the UI reports it as unavailable rather than loading
-an SMBus driver), detailed SMART/NVMe attribute logs and storage temperatures
-(the storage interface exposes health state only and reliability counters require
-elevation on the tested laptop), and an Inno Setup installer build (script is
-included; ISCC was not available on the build machine). Code signing requires a
-user-supplied certificate. See
+Not implemented yet: SPD/XMP/EXPO profile decoding (no SMBus driver is bundled
+or loaded at runtime; the UI reports it as unavailable and shows only SMBIOS
+facts), full SMART/NVMe attribute logs beyond the reliability counters Windows
+Storage exposes (and those counters may be unavailable without elevation or
+device support), and verification of elevated CPU MSR telemetry (package and
+per-core temperatures, MSR clocks, package power) after an approved elevated
+launch with the installer-provided PawnIO driver. CPU power counters that read
+zero remain flagged `Check`. The exe, zip and installer are unsigned (a
+code-signing certificate is required), and the installer still needs an
+install/uninstall test on a clean Windows VM; the update checker requires a
+hosted manifest and cannot install updates by itself. See
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md#12-next-architectural-steps).
 
 ## Privacy
@@ -410,8 +456,11 @@ numbers should be handled carefully.
 
 ## Licensing
 
-The project's own license must be selected before public distribution.
-Third-party components have their own licenses and notices.
+Deep Hardware Monitor's own source code, documentation and artwork are released
+under the **MIT License** (see [`LICENSE`](LICENSE)). Third-party components have
+their own licenses and notices, recorded in
+[`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md); the bundled PawnIO setup
+program is distributed under its own terms.
 
 LibreHardwareMonitor is licensed under MPL-2.0. If its source files are
 modified or redistributed, comply with the applicable file-level

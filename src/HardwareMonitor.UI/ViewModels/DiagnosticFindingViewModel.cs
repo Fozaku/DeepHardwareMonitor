@@ -11,15 +11,15 @@ public sealed class DiagnosticFindingViewModel
         SeverityText = finding.Severity.ToString().ToUpperInvariant();
         SeverityBrush = finding.Severity switch
         {
-            DiagnosticSeverity.Critical => new SolidColorBrush(Color.Parse("#F87171")),
-            DiagnosticSeverity.Warning => new SolidColorBrush(Color.Parse("#FBBF24")),
-            _ => new SolidColorBrush(Color.Parse("#22D3EE")),
+            DiagnosticSeverity.Critical => ThemePalette.ErrorTextBrush,
+            DiagnosticSeverity.Warning => ThemePalette.WarningTextBrush,
+            _ => ThemePalette.LiveBrush,
         };
         SeverityBadgeBg = finding.Severity switch
         {
-            DiagnosticSeverity.Critical => new SolidColorBrush(Color.Parse("#3B1419")),
-            DiagnosticSeverity.Warning => new SolidColorBrush(Color.Parse("#36260B")),
-            _ => new SolidColorBrush(Color.Parse("#0D2F3A")),
+            DiagnosticSeverity.Critical => ThemePalette.ErrorBadgeBg,
+            DiagnosticSeverity.Warning => ThemePalette.WarnBadgeBg,
+            _ => ThemePalette.LiveBadgeBg,
         };
         ConfidenceText = $"Confidence: {finding.Confidence}";
         HardwareName = hardwareName;
