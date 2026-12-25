@@ -1,7 +1,8 @@
 # Architecture
 
 Status: Phase 1–7 implemented (monitoring, inventory, diagnostics, history,
-reports, packaging and UI/theme polish); clean-VM installer test and code
+reports, packaging and UI/theme polish); elevated CPU MSR telemetry and host
+installer install/uninstall are verified. Clean-VM installer test and code
 signing remain.
 Scope: read-only hardware identification and live sensor display.
 
@@ -274,8 +275,9 @@ user continue in standard-user mode or restart elevated. `IDriverAccessService` 
 `WindowsDriverAccessService` only probes whether PawnIO is installed and whether
 `\\.\PawnIO` is accessible read-only; it never installs or loads a driver.
 PawnIO installation is handled by the setup program (see 9.6). Elevated LHM
-access and PawnIO-based CPU MSR temperatures/clocks/power after an approved
-elevated launch have not been verified automatically.
+access was verified on 2026-12-24 on the development laptop with PawnIO
+installed: CPU package/P-core/E-core temperatures, MSR clocks and CPU package
+power were live (177 available readings, 0 unavailable in the smoke run).
 
 ### 9.6 Packaging and signing
 
@@ -291,9 +293,12 @@ files plus the bundled driver setup. It compiles to
 requests elevation, installs the driver automatically when it is not already
 present, handles restart-required exit code 3010, and launches the app with
 `runascurrentuser` to avoid the non-elevated launcher error. The compiled
-installer is unsigned, and install/uninstall on a clean Windows VM remains
-unverified. The project's own license is MIT (`LICENSE`); third-party components
-are recorded in `THIRD-PARTY-NOTICES.md`.
+installer is unsigned. Silent install/uninstall was verified on the build
+machine (installer exit 0; exe, `LICENSE`, `README.md` and
+`THIRD-PARTY-NOTICES.md` present; uninstall exit 0; install directory and
+uninstall registry entry removed); install/uninstall on a clean Windows VM
+remains unverified. The project's own license is MIT (`LICENSE`); third-party
+components are recorded in `THIRD-PARTY-NOTICES.md`.
 
 ### 9.7 Update checking and UI shell
 
@@ -340,8 +345,9 @@ transitive dependency list and open license items.
   block; Windows PDH per-core effective clocks and a system-level ACPI thermal
   zone still work without a driver, but the ACPI zone is not a per-core
   temperature. CPU power counters may report 0 W and are flagged `suspect-zero`.
-  Elevated MSR telemetry has not yet been verified after an approved elevated
-  launch.
+  Elevated MSR telemetry was verified on 2026-12-24 with the installed PawnIO
+  driver (package/P-core/E-core temperatures, MSR clocks and CPU package power
+  all live).
 - SPD/XMP/EXPO profile decode is not implemented because it requires a trusted
   SMBus driver that this app does not install or load. Only SMBIOS facts
   (DDR4-3200, part number, configured rate) are shown; presence of XMP/EXPO is
@@ -360,9 +366,9 @@ transitive dependency list and open license items.
 - Diagnostics are rule-based and intentionally conservative; they are not a
   hardware-failure diagnosis. Thresholds are configurable settings with
   conservative defaults.
-- The Inno Setup installer compiles, but install/uninstall and code signing are
-  not verified on this machine; publish/zip and unsigned single-file execution
-  are verified.
+- The Inno Setup installer compiles and its silent install/uninstall passed on
+  the build machine; clean-VM testing and code signing are not verified yet.
+  Publish/zip and unsigned single-file execution are verified.
 - Provider polling supports per-provider intervals (storage every 5 s), automatic
   recovery retries (15 s) and batched UI updates, but the monitoring loop is still
   a single shared schedule that rebuilds UI collections per refresh.
@@ -383,9 +389,7 @@ transitive dependency list and open license items.
 2. Evaluate a trusted SPD/SMBus driver path with explicit user consent; the
    runtime never loads an SMBus driver.
 3. Extend NVMe health-log / SMART coverage where higher-privilege APIs allow it.
-4. Verify CPU temperature/clock/power sensors after an approved elevated launch
-   with the installer-provided PawnIO driver.
-5. Host the release manifest URL and ship a clean-VM-tested, code-signed
+4. Host the release manifest URL and ship a clean-VM-tested, code-signed
    installer; add automation tests for the UI shell.
-6. Optional UX additions: favorites/pinning, column customization, GB/GiB and
+5. Optional UX additions: favorites/pinning, column customization, GB/GiB and
    MHz/GT/s unit toggles, and richer PDF report layout.

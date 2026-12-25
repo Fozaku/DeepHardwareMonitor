@@ -127,7 +127,7 @@ modifying clocks, voltages, fan curves, power limits or firmware.
 
 - [x] Release build succeeds with zero warnings.
 - [x] Full test suite passes.
-- [ ] Opt-in real-hardware smoke test passes.
+- [x] Opt-in real-hardware smoke test passes (including elevated CPU MSR run).
 - [x] Publish script creates executable and zip.
 - [x] UI and report exports are verified on real hardware.
 - [x] Dependency and license notices are reviewed (project licensed MIT).

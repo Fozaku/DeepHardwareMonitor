@@ -356,8 +356,9 @@ zip/exe distribution does not include the driver; use the installer for the
 complete out-of-the-box sensor experience. The installer is compiled from the
 script above into `artifacts/installer/DeepHardwareMonitor-Setup-0.1.0.exe`.
 The exe, zip and installer remain unsigned until a code-signing certificate is
-supplied, and installation/uninstallation on a clean Windows VM has not been
-verified yet.
+supplied. Silent install/uninstall of the compiled installer was verified on the
+build machine (files, license and notices laid down; clean uninstall with no
+registry leftovers), while installation on a clean Windows VM is still pending.
 
 ## Build status
 
@@ -435,15 +436,15 @@ explained in the CPU banner, with a **Restart as administrator** action.
 
 Not implemented yet: SPD/XMP/EXPO profile decoding (no SMBus driver is bundled
 or loaded at runtime; the UI reports it as unavailable and shows only SMBIOS
-facts), full SMART/NVMe attribute logs beyond the reliability counters Windows
-Storage exposes (and those counters may be unavailable without elevation or
-device support), and verification of elevated CPU MSR telemetry (package and
-per-core temperatures, MSR clocks, package power) after an approved elevated
-launch with the installer-provided PawnIO driver. CPU power counters that read
-zero remain flagged `Check`. The exe, zip and installer are unsigned (a
-code-signing certificate is required), and the installer still needs an
-install/uninstall test on a clean Windows VM; the update checker requires a
-hosted manifest and cannot install updates by itself. See
+facts) and full SMART/NVMe attribute logs beyond the reliability counters Windows
+Storage exposes (those counters may be unavailable without elevation or device
+support). Elevated CPU MSR telemetry was verified on 2026-12-24 on the development
+laptop with PawnIO installed: CPU package and P-core/E-core temperatures, MSR
+clocks and CPU package power were live. CPU power counters that read zero remain
+flagged `Check`. The exe, zip and installer remain unsigned (a code-signing
+certificate is required), and the installer still needs an install/uninstall test
+on a clean Windows VM; the update checker requires a hosted manifest and cannot
+install updates by itself. See
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md#12-next-architectural-steps).
 
 ## Privacy

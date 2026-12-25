@@ -4,6 +4,31 @@ This document records hardware actually tested with the application. It is a
 record of observations, not a compatibility promise. Sensor availability depends
 on model, firmware, driver, Windows build and access permissions.
 
+## Update 2026-12-24 - elevated run (CPU MSR telemetry verified)
+
+| Field | Value |
+| --- | --- |
+| Test date | 2026-12-24 |
+| Elevated | Yes (approved UAC; PawnIO 2.2.0 installed) |
+| Providers | `deep-hardware-monitor` 0.9.6; `windows-memory`; `windows-cpu`; `windows-thermal` |
+| Provider states | All `Ready`; sensor core reported "full CPU sensor access" |
+| Readings | 177 available, 0 unavailable |
+
+Live elevated CPU telemetry on the same i5-13420H laptop:
+
+- **Temperatures**: CPU Package 58 °C, P-Core #1..#4 51–53 °C, E-Core #1..#4
+  55 °C, plus Distance to TjMax.
+- **LHM MSR clocks**: P-Core 1305–2009 MHz, E-Core 1205–1707 MHz.
+- **Power**: CPU Package 9.127 W, CPU Cores 3.064 W, CPU Platform 32.917 W;
+  CPU Memory still reports 0 W and remains flagged `suspect-zero`.
+- **Storage**: the elevated hardware smoke test's inventory section still reports
+  NVMe health; raw `MSFT_StorageReliabilityCounter` queries remain unavailable to
+  standard users (`Access to a CIM resource was not available`).
+
+The opt-in real-hardware smoke test (`HARDWARE_MONITOR_RUN_HARDWARE_TESTS=1`)
+passed elevated and wrote `docs/local/hardware-run.txt`; full output is in
+`docs/local/elevated-hardware-test.log`.
+
 ## Update 2026-12-19 - same laptop, telemetry and UI pass
 
 | Field | Value |
