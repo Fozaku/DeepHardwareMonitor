@@ -86,5 +86,7 @@ end;
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssPostInstall then
+  begin
     InstallCpuSensorDriver();
+  end;
 end;

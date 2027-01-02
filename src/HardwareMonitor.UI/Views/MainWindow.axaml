@@ -1565,7 +1565,7 @@
                                 <TextBlock Classes="mono muted" Text="{Binding ReportsDirectoryText, StringFormat='Reports: {0}'}" FontSize="10" TextWrapping="Wrap" />
                                 <TextBlock Classes="muted" FontSize="10" TextWrapping="Wrap"
                                            Text="Shortcuts: Ctrl+1–0 pages · Ctrl+M Mini HUD · Ctrl+P pause · Ctrl+U units · Ctrl+T theme · F5 refresh · Esc restore HUD" />
-                                <TextBlock Classes="muted" FontSize="10" Text="Local-first, read-only architecture. No telemetry, no overclocking, no BIOS writes. Third-party components are credited in THIRD-PARTY-NOTICES.md." Margin="0,4,0,0" TextWrapping="Wrap" />
+                                <TextBlock Classes="muted" FontSize="10" Text="Local-first hardware monitoring. No telemetry, no ads, no overclocking, no BIOS writes. Third-party components are credited in THIRD-PARTY-NOTICES.md." Margin="0,4,0,0" TextWrapping="Wrap" />
                             </StackPanel>
                         </Border>
                     </StackPanel>
@@ -1628,7 +1628,7 @@
         </Border>
 
         <!-- Startup Administrator Consent -->
-        <Border Grid.RowSpan="2" IsVisible="{Binding ShowAdminPrompt}" Background="{DynamicResource ScrimBrush}" Padding="20">
+        <Border Grid.RowSpan="3" IsVisible="{Binding ShowAdminPrompt}" Background="{DynamicResource ScrimBrush}" Padding="20">
             <Border Width="540" HorizontalAlignment="Center" VerticalAlignment="Center"
                     Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource AccentBorderBrush}"
                     BorderThickness="1" CornerRadius="18" Padding="24" BoxShadow="0 24 64 0 #40000000">

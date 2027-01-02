@@ -1,7 +1,7 @@
 # Third-Party Notices and Dependency Register
 
 This register records the dependencies currently referenced by the solution, the
-version verified at build time (2026-12-17), and their licenses. It must be
+version verified at build time (2026-12-29), and their licenses. It must be
 updated whenever a package is added or upgraded, and reviewed before any public
 distribution.
 

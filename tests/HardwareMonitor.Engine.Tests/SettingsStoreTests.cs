@@ -89,6 +89,25 @@ public sealed class SettingsStoreTests
     }
 
     [Fact]
+    public void Load_UnknownSetting_IsIgnored()
+    {
+        var path = Path.Combine(CreateTempDirectory(), "settings.json");
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, """{"unknownLegacySetting": true, "refreshIntervalSeconds": 5}""");
+
+            var settings = new SettingsStore(path).Load();
+
+            Assert.Equal(5, settings.RefreshIntervalSeconds);
+        }
+        finally
+        {
+            DeleteParent(path);
+        }
+    }
+
+    [Fact]
     public void Load_UnknownAppTheme_FallsBackToDark()
     {
         var path = Path.Combine(CreateTempDirectory(), "settings.json");

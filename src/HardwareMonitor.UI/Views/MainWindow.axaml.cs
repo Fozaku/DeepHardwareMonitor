@@ -6,6 +6,7 @@ using Avalonia.Input;
 using Avalonia.Platform;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using HardwareMonitor.UI.Controls;
 using HardwareMonitor.UI.ViewModels;
 
 namespace HardwareMonitor.UI.Views;

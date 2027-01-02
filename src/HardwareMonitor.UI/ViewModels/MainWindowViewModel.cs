@@ -11,6 +11,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using HardwareMonitor.Core.Abstractions;
 using HardwareMonitor.Core.Domain;
+using HardwareMonitor.UI.Controls;
 
 namespace HardwareMonitor.UI.ViewModels;
 
@@ -424,6 +425,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         OnPropertyChanged(nameof(IsFullMode));
     }
+
     public ObservableCollection<DiagnosticFindingViewModel> Diagnostics { get; } = [];
     public ObservableCollection<HistorySensorOptionViewModel> HistorySensors { get; } = [];
     public ObservableCollection<HistoryPointViewModel> HistoryPoints { get; } = [];

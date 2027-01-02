@@ -1,215 +1,179 @@
-# Deep Hardware Monitor
+<p align="center">
+  <img src="assets/dhm-logo.png" alt="Deep Hardware Monitor logo" width="96" height="96" />
+</p>
 
-**Professional Hardware Intelligence Platform for Windows**
+<h1 align="center">Deep Hardware Monitor</h1>
 
-> **Branding:** Deep Hardware Monitor. Internal project, namespace, and file names may still use `HardwareMonitor`; third-party components remain credited in [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
+<p align="center">
+  <strong>Understand your hardware, with evidence.</strong><br/>
+  A local-first, read-only Windows hardware monitor built with C# / .NET 10 and Avalonia UI.
+</p>
 
-Deep Hardware Monitor is a planned Windows desktop application for
-identifying, monitoring and understanding PC hardware. It aims to
-combine detailed hardware information, real-time sensor readings, memory
-configuration analysis, storage health, diagnostics and historical
-analytics in one modern, local-first application.
+<p align="center">
+  <a href="https://github.com/Fozaku/DeepHardwareMonitor/actions/workflows/ci.yml">
+    <img src="https://github.com/Fozaku/DeepHardwareMonitor/actions/workflows/ci.yml/badge.svg" alt="CI status" />
+  </a>
+  <a href="https://github.com/Fozaku/DeepHardwareMonitor/stargazers">
+    <img src="https://img.shields.io/github/stars/Fozaku/DeepHardwareMonitor?style=social" alt="GitHub stars" />
+  </a>
+  <img src="https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white" alt=".NET 10" />
+  <img src="https://img.shields.io/badge/UI-Avalonia-1F6FEB" alt="Avalonia UI" />
+  <img src="https://img.shields.io/badge/storage-SQLite-003B57?logo=sqlite&logoColor=white" alt="SQLite" />
+  <img src="https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0078D6?logo=windows&logoColor=white" alt="Windows 10/11 x64" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="MIT License" /></a>
+</p>
 
-> **Project status:** Early development --- multi-page shell, live
-> monitoring, hardware inventory, storage health, session/persistent history,
-> diagnostics, reports (JSON/CSV/PDF), settings, opt-in elevation and packaging
-> are implemented\
-> **Product name:** Deep Hardware Monitor\
-> **Initial platform:** Windows 11 x64, with Windows 10 compatibility
-> where supported\
-> **Technology direction:** C# · .NET 10 LTS · Avalonia UI · SQLite
+<p align="center">
+  <a href="https://deep-hardware-monitor.vercel.app/">Website</a> ·
+  <a href="https://deep-hardware-monitor.vercel.app/download">Download</a> ·
+  <a href="https://deep-hardware-monitor.vercel.app/security">Security &amp; verification</a> ·
+  <a href="docs/ARCHITECTURE.md">Architecture</a> ·
+  <a href="docs/HARDWARE_SUPPORT.md">Hardware support</a>
+</p>
 
-------------------------------------------------------------------------
+![Deep Hardware Monitor website landing page](assets/website-preview.png)
 
-## Vision
+<p align="center"><em>The Deep Hardware Monitor landing page — live in-app readings, provenance and a privacy-first story.</em></p>
 
-Most hardware tools focus on one part of the problem: hardware
-identification, CPU temperatures, extensive sensor lists or broad PC
-management. Deep Hardware Monitor aims to bring the important
-hardware-focused capabilities together.
+---
 
-It should answer:
+## Why Deep Hardware Monitor?
 
--   What components are installed in my PC?
--   What are their actual specifications?
--   What are their current temperatures, clocks, utilization, power and
-    fan speeds?
--   What RAM modules and memory profiles are installed?
--   How does the current memory configuration compare with the available
-    profiles?
--   Are there thermal, storage or other hardware warnings?
--   How has the hardware behaved over time?
--   What evidence supports a diagnostic result?
+Most hardware tools only solve one piece of the puzzle: identification, temperatures, sensor lists or broad system tuning. Deep Hardware Monitor brings the hardware-focused essentials together in one modern desktop app — and never invents a number to fill an empty space.
 
-**Accuracy comes before appearance.** Every value should be traceable to
-a source, have a clear unit and timestamp, and be marked unavailable
-when it cannot be read.
+- **Evidence over appearance** — every reading carries its source, unit, timestamp and quality/availability state.
+- **Read-only by design** — no fan control, overclocking, undervolting, BIOS flashing or hardware modification.
+- **Local-first and private** — no account, cloud sync, ads, first-party telemetry or background updater.
+- **Built for real Windows hardware** — elevated CPU MSR telemetry via the signed PawnIO driver, Windows thermal and storage reliability APIs, and an isolated hardware provider layer.
+- **Useful over time** — SQLite history, trend charts, evidence-linked diagnostics and JSON/CSV/HTML/PDF reports.
+- **Unavailable means unavailable** — unsupported sensors are explained or marked *Unavailable*, never zero-filled or guessed.
 
-## What it will monitor
+If Deep Hardware Monitor is useful to you, a ⭐ on GitHub helps others find it.
 
-  -----------------------------------------------------------------------
-  Component                           Planned information
-  ----------------------------------- -----------------------------------
-  CPU                                 Model, architecture, cores,
-                                      threads, cache, clocks,
-                                      utilization, temperatures, power
-                                      and available voltage/throttling
-                                      sensors
+## Highlights
 
-  GPU                                 Model, VRAM, utilization, clocks,
-                                      temperature/hotspot, power, voltage
-                                      and fan RPM where exposed
+| Area | What is implemented |
+| --- | --- |
+| **Overview** | At-a-glance CPU, GPU and memory readouts with bars and provenance tooltips, component hero cards, provider status and diagnostic summary. |
+| **Mini HUD & tray** | Compact always-on-top HUD, system tray icon with live CPU temperature/load tooltip, restore/toggle/pause/exit actions, optional close-to-tray and start-minimized behaviour. |
+| **CPU Intelligence** | Specification grid, cache hierarchy, instruction sets, hybrid P-core/E-core layout, per-core temperatures, clocks, utilization, TjMax margin and session min/max. |
+| **CPU access flow** | Clear administrator-access explanation, consent prompt when launched unelevated, and a **Restart as administrator** action. |
+| **Mainboard & BIOS** | Manufacturer, model, chipset, BIOS/UEFI version and board-level identities exposed by the platform. |
+| **Memory & SPD** | Installed memory, slots, module facts, configured data rate and DDR rate context (SPD/XMP/EXPO decoding is not implemented yet). |
+| **Graphics** | GPU model, VRAM, utilization, clocks, temperature/hotspot, power, voltage and fan RPM where exposed. |
+| **Storage & Battery** | NVMe/SATA/USB drive identification, temperature, battery charge/wear/voltage and Windows Storage reliability counters (wear, power-on hours, read/write errors, cycle counts) where available. |
+| **Sensors Explorer** | Searchable, filterable live table with hardware/category filters, session min/max, availability badges (`Live`, `Check`, `Admin`, `Unavailable`), update time and a selected-sensor provenance inspector. |
+| **Diagnostics** | Rule-based findings with evidence, severity and confidence: provider health, stale/suspect readings, memory pressure, CPU thermal availability, configurable CPU/GPU/storage thresholds, throttling risk, core-load imbalance, fan anomalies, storage health/wear/errors and memory rated-vs-configured rate mismatch. |
+| **History** | Local SQLite samples with 10/30/60 s sampling, 7/14/30 day retention, trend chart, optional secondary-sensor comparison, session/database summary, recent-sample list, CSV export and database backup/restore. |
+| **Reports** | Local JSON, CSV, HTML and PDF exports covering providers, devices, inventory, readings with provenance and diagnostics. |
+| **Settings** | Persistent Dark/Light theme, refresh interval, history sampling/retention, temperature unit, diagnostic thresholds, pause/resume, administrator card, manual update check, tray options and shortcut reference. |
 
-  RAM                                 Capacity, modules, SPD,
-                                      JEDEC/XMP/EXPO profiles, current
-                                      data rate, timings, channels and
-                                      usage where available
+### Keyboard shortcuts
 
-  Motherboard                         Manufacturer, model, chipset,
-                                      BIOS/UEFI and exposed board sensors
+| Shortcut | Action |
+| --- | --- |
+| `Ctrl+1` … `Ctrl+0` | Switch pages |
+| `Ctrl+M` | Toggle Mini HUD |
+| `Ctrl+P` | Pause / resume polling |
+| `Ctrl+U` | Switch °C / °F |
+| `Ctrl+T` | Toggle Dark / Light theme |
+| `F5` | Refresh all providers |
+| `Esc` | Restore the full window from Mini HUD |
 
-  Storage                             HDD/SSD/NVMe identification,
-                                      temperature, SMART/NVMe health and
-                                      activity where supported
+## Supported hardware
 
-  Battery                             Charge, capacity, wear and voltage
-                                      where exposed
+| Component | Reported information |
+| --- | --- |
+| **CPU** | Model, architecture, cores, threads, cache, instruction sets, clocks, utilization, temperatures, power and available voltage/throttling sensors. |
+| **GPU** | Model, VRAM, utilization, clocks, temperature/hotspot, power, voltage and fan RPM where exposed. |
+| **RAM** | Capacity, modules, slots, SMBIOS facts, JEDEC/XMP/EXPO profiles when supported, current data rate, timings, channels and usage where available. |
+| **Motherboard** | Manufacturer, model, chipset, BIOS/UEFI and exposed board sensors. |
+| **Storage** | HDD/SSD/NVMe identification, temperature, SMART/NVMe health counters and activity where supported. |
+| **Battery** | Charge, capacity, wear and voltage where exposed. |
+| **Cooling** | CPU/GPU/system fan RPM and available pump sensors. |
+| **System** | Windows and platform information relevant to hardware identification. |
 
-  Cooling                             CPU/GPU/system fan RPM and
-                                      available pump sensors
+Support varies by device, firmware, driver and access permissions. Five providers are wired in the current build: the read-only sensor core (CPU, GPU, motherboard and battery sensors where exposed), system memory, `windows-cpu` (live per-core effective clocks), `windows-thermal` (system thermal-zone temperature, explicitly a firmware-level system reading) and `windows-storage` (NVMe/SMART-style reliability counters). Failed providers are retried automatically and restore their devices and readings on recovery.
 
-  System                              Windows and platform information
-                                      relevant to hardware identification
-  -----------------------------------------------------------------------
+## Download & installation
 
-Hardware and sensor support varies by device, firmware, driver and
-access permissions. Unsupported values will be shown as unavailable
-rather than fabricated.
+**Windows 10/11 x64 · v0.1.0 — self-contained .NET 10 build (no separate runtime install required).**
 
-## Main modules
+- **Recommended:** the installer at [deep-hardware-monitor.vercel.app/download](https://deep-hardware-monitor.vercel.app/download) sets up the app, README and notices, requests elevation once and automatically installs the bundled, signed **PawnIO 2.2.0** CPU sensor driver if it is missing — no extra download or winget step.
+- **Portable:** build the standalone executable/zip with `scripts\publish.ps1`. The portable build does not bundle the driver; detailed CPU MSR sensors require PawnIO and administrator access.
+- If Windows requests a restart after driver installation, setup shows a notice (silent installs continue without forcing a reboot).
 
-1.  **Hardware Overview** --- a summary of installed components and
-    important live readings.
-2.  **CPU Intelligence** --- detailed processor identification, per-core
-    monitoring, clocks, power and thermal status.
-3.  **GPU Intelligence** --- graphics identification, utilization, VRAM,
-    clocks, temperature and power.
-4.  **RAM Intelligence** --- module/SPD details, memory profiles,
-    operating configuration and a read-only configuration advisor.
-5.  **Motherboard & BIOS** --- board, chipset and firmware information.
-6.  **Storage Intelligence** --- drive details, SMART/NVMe health and
-    activity.
-7.  **Power Intelligence** --- exposed CPU/GPU power, voltage and
-    battery readings.
-8.  **Cooling & Fan Monitoring** --- available fan and pump RPM
-    readings.
-9.  **Sensors Explorer** --- searchable, filterable sensor list with
-    source and freshness.
-10. **Hardware Diagnostics** --- evidence-based thermal, memory, storage
-    and sensor warnings.
-11. **Historical Analytics** --- local history, charts, comparisons and
-    summaries.
-12. **Hardware Reports** --- HTML, PDF, CSV and JSON exports.
+> **Verification:** the installer is currently **unsigned** until a code-signing certificate is supplied. Verify the published SHA-256 before running any build:
+>
+> | Artifact | Size | SHA-256 |
+> | --- | ---: | --- |
+> | `DeepHardwareMonitor-Setup-0.1.0.exe` | 40,081,714 B | `A211C4EC8004D2EC6E7F1BD4897ECC3E12FEF7EF76992BF30AEF3537171D9FF2` |
+> | `DeepHardwareMonitor.exe` | 112,965,680 B | `2ADBDF5BA0362B56F3695874DD20C1C9D917C0802B571FB29428CAC001D0A1DA` |
+> | `DeepHardwareMonitor-win-x64.zip` | 47,752,838 B | `84A783B0A112546F170B7E585344A328EEF25D3B02167BFA89DF319DCA3DFD09` |
 
-See [`PLAN.md`](PLAN.md) for the complete feature scope, technical
-requirements, development phases, testing strategy and coding-agent
-instructions.
+### Build and run from source
 
-## RAM speed: an example of the intended intelligence
+Requirements: Windows 10/11 x64 and the [.NET 10 SDK](https://dotnet.microsoft.com/download). The repository pins 10.0.405 in `global.json`, with roll-forward to the latest feature band.
 
-Suppose a memory module advertises an XMP profile of DDR4-3200, but the
-computer currently operates at DDR4-2400.
+```powershell
+dotnet restore HardwareMonitor.sln
+dotnet build HardwareMonitor.sln
+dotnet test HardwareMonitor.sln
+dotnet run --project src/HardwareMonitor.App
+```
 
-Deep Hardware Monitor should: - Read module SPD/profile information when
-accessible. - Read the current operating memory data rate from a
-reliable source when available. - Distinguish physical memory clock
-(MHz) from DDR effective transfer rate (MT/s). - Compare the profile
-with CPU and motherboard capabilities where reliable data exists. -
-Explain possible reasons for the difference. - Clearly state what
-information is unavailable.
+The real-hardware smoke test is opt-in so CI stays deterministic:
 
-It will **not** enable XMP/EXPO, change RAM frequency, timings or
-voltage. Those settings are firmware/hardware-control concerns and are
-outside this project's scope.
+```powershell
+$env:HARDWARE_MONITOR_RUN_HARDWARE_TESTS = "1"
+dotnet test tests/HardwareMonitor.Hardware.Tests/HardwareMonitor.Hardware.Tests.csproj
+```
 
-## Project boundary
+CI (`.github/workflows/ci.yml`) runs a Release restore, build and test on `windows-latest`; the real-hardware test skips itself unless the environment variable above is set.
 
-Deep Hardware Monitor is a **read-first monitoring and diagnostics
-application**.
+### Package the release
 
-### In scope
+Create a self-contained single-file `win-x64` build and zip:
 
--   Hardware identification.
--   Live monitoring.
--   Sensor exploration.
--   Memory/SPD analysis.
--   Storage health.
--   Hardware diagnostics.
--   Historical analytics.
--   Reports and exports.
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\publish.ps1
+```
 
-### Out of scope
+Outputs go to `artifacts\publish\DeepHardwareMonitor.exe` and `artifacts\DeepHardwareMonitor-win-x64.zip` (app version `0.1.0`). The script downloads the official signed PawnIO setup into `artifacts\third-party\` and verifies its SHA-256.
 
--   Fan control and custom fan curves.
--   CPU/GPU overclocking or undervolting.
--   Changing power limits.
--   Changing RAM frequency, timings or voltage.
--   Enabling XMP/EXPO from Windows.
--   BIOS modification or flashing.
--   Windows debloating or general PC optimization.
--   Gaming optimization and game overlays.
--   Phone control or unrelated PC utilities.
+To sign, supply a certificate thumbprint from the Windows certificate store (`signtool.exe` from the Windows SDK is required):
 
-A separate future Hardware Control Center may explore supported hardware
-controls. It is not part of this repository's current product scope.
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\publish.ps1 -SignCertificateThumbprint <thumbprint>
+```
 
-## Reference projects
+The Inno Setup script is at `installer\DeepHardwareMonitor.iss`. Compile it with Inno Setup 6+ after publishing:
 
-These projects inform the product direction. Deep Hardware Monitor is not
-intended to be a direct clone.
+```powershell
+iscc installer\DeepHardwareMonitor.iss
+```
 
--   [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor)
-    --- hardware sensor library and monitoring foundation. Initially
-    considered as an isolated sensor provider.
--   [CPU-Z](https://www.cpuid.com/softwares/cpu-z.html) --- reference
-    for CPU, motherboard and memory identification.
--   [Core Temp](https://www.alcpu.com/CoreTemp/) --- reference for
-    focused CPU temperature monitoring.
--   [HWiNFO](https://www.hwinfo.com/) --- reference for broad hardware
-    inventory and sensor coverage.
--   [NEXUS Monitor](https://github.com/ardersatos/nexus-monitor) ---
-    reference for a broader PC management suite; our scope intentionally
-    remains hardware-focused.
+## Privacy & security
 
-Our intended differentiators are a unified experience, source-aware
-data, dedicated RAM configuration analysis, searchable sensor
-exploration, local history and evidence-linked diagnostics.
+Deep Hardware Monitor is local-first and read-only:
 
-## Technology direction
+- **No ads, bundleware, miners or first-party telemetry/analytics SDK.** No account system, cloud sync or background updater.
+- **No automatic hardware-report uploads, file collection or keyboard/credential access.**
+- **Local data only.** Settings, SQLite history and exported reports stay on your PC under `%LOCALAPPDATA%\DeepHardwareMonitor` (reports are written only to the location you choose). Exported reports contain hardware identifiers, so share them deliberately; serial numbers and computer names are excluded by design.
+- **Manual updates only.** The optional **Check for updates** action contacts the configured release-manifest URL only when you click it; the app never downloads or installs updates automatically and makes no other network requests.
+- **Elevation is explained.** Administrator access is requested only because CPU MSR telemetry requires it. Unavailable CPU temperatures, clocks or power are explained in the CPU banner.
+- **Signed sensor driver.** The installer bundles the official signed `PawnIO_setup.exe` and verifies its SHA-256 during publishing. The build script and notices are in [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
+- **Read-only scope.** The app does not change clocks, voltages, fan curves, power limits, RAM timings or firmware.
 
-  Area                      Planned technology
-  ------------------------- -----------------------------------------------------------
-  Language                  C#
-  Runtime                   .NET 10 LTS
-  Desktop UI                Avalonia UI
-  Initial sensor provider   LibreHardwareMonitor adapter
-  Additional sources        Windows APIs and specialized hardware providers
-  Local database            SQLite
-  Charts                    LiveCharts2 or a verified Avalonia-compatible alternative
-  Testing                   xUnit
-  Source control            Git and GitHub
-
-Exact package versions and compatibility must be verified during
-implementation. The architecture will isolate hardware providers so the
-UI and core engine do not depend on a single sensor library.
+Security details and verification guidance are on the [Security page](https://deep-hardware-monitor.vercel.app/security).
 
 ## Architecture at a glance
 
-``` mermaid
+```mermaid
 flowchart TD
     HW["PC Hardware"] --> P["Hardware Providers"]
-    P --> LHM["LHM Adapter"]
-    P --> WIN["Windows APIs"]
+    P --> LHM["LibreHardwareMonitor Adapter"]
+    P --> WIN["Windows APIs (CPU / Thermal / Storage)"]
     P --> SPEC["CPU / GPU / Memory / Storage Providers"]
 
     LHM --> HAL["Hardware Abstraction Layer"]
@@ -226,263 +190,45 @@ flowchart TD
     D --> UI
 ```
 
-The first release will use a modular-monolith architecture: one desktop
-app with clear internal module boundaries, not a collection of
-unnecessary microservices.
+Deep Hardware Monitor uses a modular-monolith architecture: one desktop app with clear internal module boundaries. Provider-specific types stay out of the UI and core domain, and readings preserve source, unit, timestamp and quality metadata end to end.
 
-## Development roadmap
+## Project status
 
-The initial planning target is approximately 16 weeks. Actual timing
-depends on hardware access, provider limitations and compatibility
-testing.
+**Implemented in v0.1.0:** working multi-page desktop shell with Dark/Light themes, live providers, Mini HUD, system tray, sensors explorer, diagnostics, SQLite history, reports, installer and signed-driver bundling. The solution builds cleanly and the test suite covers the engine, Windows providers, persistence and hardware integration hooks.
 
-  -----------------------------------------------------------------------
-  Phase                   Focus                   Main outcome
-  ----------------------- ----------------------- -----------------------
-  0                       Research and setup      Solution, architecture,
-                                                  dependency and hardware
-                                                  test plan
+**Not implemented yet / known limitations:**
 
-  1                       Core and first provider Real hardware discovery
-                                                  and initial sensor
-                                                  readings
+- SPD/XMP/EXPO profile decoding (no SMBus driver is bundled or loaded at runtime; the UI reports it as unavailable and shows available SMBIOS facts).
+- Full SMART/NVMe attribute logs beyond the reliability counters exposed by Windows Storage.
+- The update checker requires a hosted release manifest; it cannot install updates by itself.
+- The exe, zip and installer remain unsigned until a code-signing certificate is supplied.
+- The installer has been verified with silent install/uninstall on the build machine; installation on a clean Windows VM is still pending.
 
-  2                       Hardware identification CPU, GPU, RAM,
-                                                  motherboard, storage
-                                                  and battery inventory
+See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the detailed design and next architectural steps, and [`docs/HARDWARE_SUPPORT.md`](docs/HARDWARE_SUPPORT.md) for tested hardware and sensor availability.
 
-  3                       Live monitoring         Sensor engine,
-                                                  component pages and
-                                                  Sensors Explorer
+## Documentation
 
-  4                       RAM and storage         SPD/profile analysis
-                          intelligence            and drive health
+- [`PLAN.md`](PLAN.md) — complete project specification, module scope, boundaries, comparisons, architecture, security, testing, phases and agent instructions.
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — implemented architecture, data flow, normalization rules and known limitations.
+- [`docs/HARDWARE_SUPPORT.md`](docs/HARDWARE_SUPPORT.md) — hardware actually tested, detected devices, available/unavailable sensors and open questions.
+- [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md) — dependency and license register.
 
-  5                       Diagnostics             Evidence-based hardware
-                                                  warnings
 
-  6                       History                 SQLite, retention and
-                                                  historical charts
+## Contributing
 
-  7                       UI and reports          Polished pages,
-                                                  settings and exports
+Contributions, bug reports and hardware test results are welcome. Before opening a PR:
 
-  8                       Compatibility and       Hardware testing,
-                          release                 security review and
-                                                  installer
-  -----------------------------------------------------------------------
+- Keep provider-specific types out of the UI and core domain.
+- Never invent or mock hardware readings in production paths; label demo data clearly if used in UI development.
+- Preserve source, unit, timestamp and quality metadata.
+- Add tests with each meaningful feature and keep the app buildable at every milestone.
+- Do not add hardware-control features without an explicit scope change.
+- Document unsupported hardware and known limitations honestly.
 
-### First milestone
+## License
 
-Do not build every screen first. The first working vertical slice
-should:
+Deep Hardware Monitor's own source code, documentation and artwork are released under the **MIT License** (see [`LICENSE`](LICENSE)). Third-party components have their own licenses and notices, recorded in [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md); the bundled PawnIO setup program is distributed under its own terms. LibreHardwareMonitor is licensed under MPL-2.0; comply with its file-level source-disclosure and notice requirements when modifying or redistributing its source files.
 
-1.  Build the .NET/Avalonia application.
-2.  Discover hardware through a provider interface.
-3.  Integrate LibreHardwareMonitor behind an adapter.
-4.  Read a small set of real sensor values.
-5.  Display hardware names, sensor values, units and provider status.
-6.  Handle unavailable sensors without crashing.
-7.  Include tests for normalization and missing values.
-8.  Run on a real Windows machine and record the results.
+---
 
-## Repository documentation
-
--   [`PLAN.md`](PLAN.md) --- complete project specification, 12
-    modules, boundaries, comparisons, architecture, security, testing,
-    phases and agent instructions.
--   [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) --- implemented
-    architecture, data flow, normalization rules and known limitations.
--   [`docs/HARDWARE_SUPPORT.md`](docs/HARDWARE_SUPPORT.md) --- hardware
-    actually tested, detected devices, available/unavailable sensors and
-    open questions.
--   [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md) --- dependency
-    and license register.
-
-## Build and run
-
-Requirements: Windows 10/11 x64 and the .NET 10 SDK (the repository pins
-10.0.405 in `global.json`, with roll-forward to the latest feature band).
-
-```powershell
-dotnet restore HardwareMonitor.sln
-dotnet build HardwareMonitor.sln
-dotnet test HardwareMonitor.sln
-dotnet run --project src/HardwareMonitor.App
-```
-
-The real-hardware smoke test is opt-in so CI stays deterministic:
-
-```powershell
-$env:HARDWARE_MONITOR_RUN_HARDWARE_TESTS = "1"
-dotnet test tests/HardwareMonitor.Hardware.Tests/HardwareMonitor.Hardware.Tests.csproj
-```
-
-CI (`.github/workflows/ci.yml`) performs a Release restore, build and test
-on `windows-latest`. The real-hardware test skips itself unless the
-environment variable above is set.
-
-## Packaging and signing
-
-Create a self-contained single-file win-x64 build and zip:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\publish.ps1
-```
-
-Outputs go to `artifacts\publish\DeepHardwareMonitor.exe` and
-`artifacts\DeepHardwareMonitor-win-x64.zip`. The app version is `0.1.0`.
-
-To sign, supply a certificate thumbprint from the Windows certificate store
-(`signtool.exe` from the Windows SDK is required):
-
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\publish.ps1 -SignCertificateThumbprint <thumbprint>
-```
-
-An Inno Setup script is provided at `installer\DeepHardwareMonitor.iss`. The
-publish script downloads the official signed CPU sensor driver setup into
-`artifacts\third-party\` and verifies its SHA-256; the installer bundles it and
-installs it automatically during setup (no extra download, toggle or winget
-step for the user). Compile the installer with Inno Setup 6+ after publishing:
-
-```powershell
-iscc installer\DeepHardwareMonitor.iss
-```
-
-The installer also requests elevation so detailed CPU sensors are ready after a
-single setup. If Windows requests a restart after driver installation, setup shows a notice (silent installs continue without forcing a reboot). The standalone
-zip/exe distribution does not include the driver; use the installer for the
-complete out-of-the-box sensor experience. The installer is compiled from the
-script above into `artifacts/installer/DeepHardwareMonitor-Setup-0.1.0.exe`.
-The exe, zip and installer remain unsigned until a code-signing certificate is
-supplied. Silent install/uninstall of the compiled installer was verified on the
-build machine (files, license and notices laid down; clean uninstall with no
-registry leftovers), while installation on a clean Windows VM is still pending.
-
-## Build status
-
-The application has a working professional multi-page shell (CPU-Z-inspired but
-distinct), a persisted **Dark / Light appearance switch** (`Ctrl+T` or
-Settings → Appearance), a translucent glass navigation rail with icon glyphs
-and selected/hover states, an ambient backdrop and original vector hardware
-artwork, and real data end to end:
-
--   **Overview** - "At a glance" afterburner-style quick readouts (CPU/GPU
-    temperature, load, clock, power, memory and VRAM with bars and hover
-    provenance), component hero cards, provider status and diagnostic summary.
-    A **Mini HUD** mode collapses the window to a compact, always-on-top panel
-    with just the essential readings. A **system tray** icon restores the
-    window, toggles the Mini HUD, pauses polling or exits, with optional
-    close-to-tray and start-in-tray behaviour and a live CPU-temperature/load
-    tooltip.
--   **CPU** - specification grid, cache hierarchy, instruction sets,
-    per-core live monitor (P-core / E-core badges, threads, temperature,
-    TjMax margin, session min/max, effective clock and utilization),
-    administrator-access explanation banner and restart-as-administrator action.
--   **Mainboard / Memory & SPD / Graphics / Storage & Battery** - read-only
-    hardware identification and component telemetry, including memory slots and
-    DDR rate, GPU temperatures/hotspot/VRAM/loads, NVMe health and battery wear.
--   **Storage health provider** - Windows Storage reliability counters where the
-    device and permissions expose them: drive temperature, wear, power-on hours,
-    total/uncorrected read/write errors and start/stop or load/unload cycles.
-    Unavailable counters stay explicitly explained rather than zero-filled.
--   **Sensors** - searchable, filterable live table with hardware filter, device
-    category, session min/max, availability badge (`Live`, `Check`, `Admin`,
-    `Unavailable`), update time, row tooltips and a selected-sensor provenance
-    inspector.
--   **Diagnostics** - rule-based findings with evidence, severity and
-    confidence: provider health, stale/suspect readings, memory pressure, CPU
-    thermal availability, configurable CPU/GPU/storage temperature thresholds,
-    CPU throttling risk, core-load imbalance, fan anomalies, storage
-    health/wear/error counters, storage inventory warnings and memory
-    rated-vs-configured rate mismatch. Thresholds are configurable in Settings
-    and remain evidence-based, not a hardware-failure diagnosis.
--   **History** - local SQLite samples with configurable 10/30/60 s sampling,
-    7/14/30 day retention, a trend chart, optional secondary-sensor comparison
-    overlay (shared or normalized scale), session/database summary, recent-sample
-    list, CSV export for the selected sensor/range, and local database
-    backup/restore.
--   **Reports** - local JSON, CSV, HTML and PDF export of providers, devices,
-    inventory, every reading with provenance, and diagnostics.
--   **Settings** - persistent appearance theme (Dark/Light), refresh interval,
-    history sampling/retention, temperature unit, diagnostic thresholds,
-    pause/resume, administrator access card with restart-as-administrator, update
-    check, tray options and shortcut hints; no telemetry.
-
-Failed providers are retried automatically (15 s default) and restore their
-devices and readings on recovery; providers can have their own polling cadence
-(storage health is polled every 5 s); UI updates are batched. An **update
-checker** reads a configurable release manifest when `UpdateManifestUrl` in
-`src/HardwareMonitor.App/App.axaml.cs` is set (or the
-`DEEP_HARDWARE_MONITOR_UPDATE_URL` environment variable is set) and links to the
-official download page; it does not install updates automatically.
-
-Keyboard shortcuts: `Ctrl+1`–`Ctrl+0` switch pages, `Ctrl+M` toggles the Mini
-HUD, `Ctrl+P` pauses/resumes polling, `Ctrl+U` switches °C/°F, `Ctrl+T` toggles
-the light/dark theme, `F5` refreshes all providers and `Esc` restores the full
-window from the Mini HUD.
-
-The app requests administrator rights on launch (Windows UAC asks for
-approval) and shows a consent prompt when started without them. Five live
-providers are wired: the read-only sensor core (CPU, GPU, motherboard and
-battery sensors where exposed), a system memory provider (physical and commit
-memory), `windows-cpu` (live per-core effective clocks), `windows-thermal`
-(system thermal-zone temperature, explicitly a firmware-level system reading
-rather than a per-core die reading) and `windows-storage` (NVMe/SMART-style
-reliability counters). A zero CPU power value is kept but flagged `Check`
-rather than presented as reliable. Unavailable CPU temperatures/clocks/power are
-explained in the CPU banner, with a **Restart as administrator** action.
-
-Not implemented yet: SPD/XMP/EXPO profile decoding (no SMBus driver is bundled
-or loaded at runtime; the UI reports it as unavailable and shows only SMBIOS
-facts) and full SMART/NVMe attribute logs beyond the reliability counters Windows
-Storage exposes (those counters may be unavailable without elevation or device
-support). Elevated CPU MSR telemetry was verified on 2026-12-24 on the development
-laptop with PawnIO installed: CPU package and P-core/E-core temperatures, MSR
-clocks and CPU package power were live. CPU power counters that read zero remain
-flagged `Check`. The exe, zip and installer remain unsigned (a code-signing
-certificate is required), and the installer still needs an install/uninstall test
-on a clean Windows VM; the update checker requires a hosted manifest and cannot
-install updates by itself. See
-[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md#12-next-architectural-steps).
-
-## Privacy
-
-The intended design is local-first: - No account or cloud service
-required. - No telemetry by default. - No automatic hardware-report
-uploads. - Hardware history stored locally. - User-controlled export and
-history deletion. - Potentially identifying fields such as serial
-numbers should be handled carefully.
-
-## Licensing
-
-Deep Hardware Monitor's own source code, documentation and artwork are released
-under the **MIT License** (see [`LICENSE`](LICENSE)). Third-party components have
-their own licenses and notices, recorded in
-[`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md); the bundled PawnIO setup
-program is distributed under its own terms.
-
-LibreHardwareMonitor is licensed under MPL-2.0. If its source files are
-modified or redistributed, comply with the applicable file-level
-source-disclosure and notice requirements. Review all dependency and
-driver licenses before shipping.
-
-## Contribution and development rules
-
--   Keep provider-specific types out of the UI and core domain.
--   Do not invent or mock hardware readings in production paths.
--   Clearly label demo data if used in UI development.
--   Preserve source, unit, timestamp and quality metadata.
--   Add tests with each meaningful feature.
--   Keep the app buildable at every milestone.
--   Do not add hardware-control features to this project without an
-    explicit scope change.
--   Document unsupported hardware and known limitations honestly.
-
-See `PLAN.md` for the detailed coding-agent operating
-instructions and Definition of Done.
-
-------------------------------------------------------------------------
-
-**Deep Hardware Monitor --- understand your hardware, with evidence.**
+<p align="center"><strong>Deep Hardware Monitor — understand your hardware, with evidence.</strong></p>

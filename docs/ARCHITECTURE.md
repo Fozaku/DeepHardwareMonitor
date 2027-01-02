@@ -26,7 +26,7 @@ The architecture follows `PLAN.md`:
 | `src/HardwareMonitor.Providers/LibreHardwareMonitor` | Isolated LibreHardwareMonitor adapter. | Core, LibreHardwareMonitorLib 0.9.6 |
 | `src/HardwareMonitor.Providers/Windows` | Windows-native memory, CPU clock, thermal-zone, storage-health providers and WMI identification inventory. | Core, System.Management 10.0.2 |
 | `src/HardwareMonitor.Persistence` | SQLite sensor history (schema, batch insert, retention). | Core, Microsoft.Data.Sqlite 10.0.16 |
-| `src/HardwareMonitor.UI` | Avalonia views, view models, theme. | Core, Avalonia 12.2.2, CommunityToolkit.Mvvm 8.4.2 |
+| `src/HardwareMonitor.UI` | Avalonia views, view models and theme. | Core, Avalonia 12.2.2, CommunityToolkit.Mvvm 8.4.2 |
 | `src/HardwareMonitor.App` | Composition root: DI, window creation, app lifetime. | all of the above |
 | `tests/HardwareMonitor.Engine.Tests` | Deterministic unit tests (no hardware). | Core, Engine, xUnit |
 | `tests/HardwareMonitor.Providers.Windows.Tests` | Deterministic tests for memory mapping/provenance. | Core, Providers.Windows, xUnit |
@@ -245,9 +245,8 @@ is uploaded, and serial numbers/computer names are never collected.
 (1-10 s), history sample interval (10-300 s), retention (1-90 days), temperature
 unit, tray behaviour (`CloseToTray`, `StartMinimizedToTray`) and diagnostic
 thresholds in `%LOCALAPPDATA%\DeepHardwareMonitor\settings.json`; unreadable or
-invalid JSON falls back to defaults. The view model keeps per-sensor session
-minimum, maximum and valid sample count for display; the persistent history is
-separate.
+invalid JSON falls back to defaults. The view model keeps per-sensor session minimum, maximum
+and valid sample count for display; the persistent history is separate.
 
 ### 9.4 SQLite history
 
